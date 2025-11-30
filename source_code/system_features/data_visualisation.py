@@ -19,3 +19,29 @@ class MoodVisualisation:
 
     # Creating a method for graphing/visualising the last 7 days of entries
     def last_seven_days(self, data):
+
+        # Creating empty lists for dates (X) and mood_values (Y)
+        dates = []
+        mood_values = []
+
+        # Using a for loop to add all data to the correct list
+        for row in data:
+            dates.append(row[0])
+            mood_values.append(row[1])
+
+        # This randomises the colouring pair for the graph each time the method is run
+        line_colour, fill_colour = random.choice(self.colour_pairs)
+
+        plt.figure(figsize=self.fig_size)
+        plt.plot(dates, mood_values, marker='d*', linestyle=':', color=line_colour)
+        plt.title("Last 7 Days")
+        plt.xlabel("Date")
+        plt.ylabel("Mood Rating (1-10)")
+        # This creates the shaded colour below the line in the randomised colour
+        plt.fill_between(dates, mood_values, color=fill_colour, alpha=0.3)
+        plt.grid(True)
+        plt.xticks(rotation=45)
+        plt.yticks(range(1, 11, 1))
+        plt.tight_layout()
+        plt.show()
+
