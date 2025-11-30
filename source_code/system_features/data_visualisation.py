@@ -3,6 +3,14 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 import random
 
+sns.set_style('whitegrid')
+sns.set_context('notebook')
+plt.rcParams['font.family'] = 'Comic Sans MS'
+plt.rcParams['axes.titleweight'] = 'bold'
+plt.rcParams['axes.labelweight'] = 'bold'
+
+
+
 # Creating a class that will include methods to create all graph styles
 class MoodVisualisation:
 
@@ -33,15 +41,13 @@ class MoodVisualisation:
         line_colour, fill_colour = random.choice(self.colour_pairs)
 
         plt.figure(figsize=self.fig_size)
-        plt.plot(dates, mood_values, marker='d*', linestyle=':', color=line_colour)
+        plt.plot(dates, mood_values, marker='*', markersize=15,linestyle='--', color=line_colour)
         plt.title("Last 7 Days")
-        plt.xlabel("Date")
-        plt.ylabel("Mood Rating (1-10)")
+        plt.xlabel("Date", labelpad=20)
+        plt.ylabel("Mood Rating")
         # This creates the shaded colour below the line in the randomised colour
-        plt.fill_between(dates, mood_values, color=fill_colour, alpha=0.3)
-        plt.grid(True)
-        plt.xticks(rotation=45)
-        plt.yticks(range(1, 11, 1))
+        plt.fill_between(dates, mood_values,  color=fill_colour, alpha=0.3)
+        plt.xticks(rotation=45, fontsize=10, fontweight='bold')
+        plt.yticks(range(1, 11, 1), fontsize=12, fontweight='bold')
         plt.tight_layout()
         plt.show()
-
