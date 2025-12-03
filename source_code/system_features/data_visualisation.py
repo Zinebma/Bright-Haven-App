@@ -138,6 +138,6 @@ graph.plot_monthly_average([
             (datetime(2025, 6, 1), 7),
             (datetime(2025, 7, 1), 4),
             (datetime(2025, 8, 1), 8),
-    (datetime(2025, 9, 1), 9),
-    (datetime(2025, 10, 1), 10)
+            (datetime(2025, 9, 1), 9),
+            (datetime(2025, 10, 1), 10)
         ])
