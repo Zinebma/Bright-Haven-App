@@ -96,36 +96,26 @@ class MoodVisualisation:
         plt.tight_layout()
         plt.show()
 
+    def plot_monthly_average(self, data):
+        months = []
+        mood_values = []
+
+        for row in data:
+            months.append(row[0].strftime("%b"))
+            mood_values.append(row[1])
+
+        plt.bar(months, mood_values, color=self.bar_colour)
+        plt.title("Monthly Average Mood")
+        plt.xlabel("Month")
+        plt.ylabel("Average Mood")
+        plt.ylim(0, 10)  # mood scale from 0 to 10
+        plt.show()
+
+
 graph = MoodVisualisation()
-graph.last_thirty_days([
-    (datetime(2025, 1, 1), 1),
-    (datetime(2025, 1, 2), 6.2),
-    (datetime(2025, 1, 3), 6.8),
-    (datetime(2025, 1, 4), 7.1),
-    (datetime(2025, 1, 5), 2),
-    (datetime(2025, 1, 6), 6.5),
-    (datetime(2025, 1, 7), 6.7),
-    (datetime(2025, 1, 8), 6.4),
-    (datetime(2025, 1, 9), 6.3),
-    (datetime(2025, 1, 10), 9),
-    (datetime(2025, 1, 11), 7.0),
-    (datetime(2025, 1, 12), 6.8),
-    (datetime(2025, 1, 13), 6.6),
-    (datetime(2025, 1, 14), 6.7),
-    (datetime(2025, 1, 15), 6.9),
-    (datetime(2025, 1, 16), 3),
-    (datetime(2025, 1, 17), 6.8),
-    (datetime(2025, 1, 18), 9.5),
-    (datetime(2025, 1, 19), 6.4),
-    (datetime(2025, 1, 20), 3),
-    (datetime(2025, 1, 21), 6.7),
-    (datetime(2025, 1, 22), 6.9),
-    (datetime(2025, 1, 23), 7.0),
-    (datetime(2025, 1, 24), 7.2),
-    (datetime(2025, 1, 25), 7.1),
-    (datetime(2025, 1, 26), 6.9),
-    (datetime(2025, 1, 27), 10),
-    (datetime(2025, 1, 28), 6.5),
-    (datetime(2025, 1, 29), 6.7),
-    (datetime(2025, 1, 30), 6.8)
-])
+graph.plot_monthly_average([
+            (datetime(2025, 1, 1), 6.7),
+            (datetime(2025, 2, 1), 7.2),
+            (datetime(2025, 3, 1), 6.9),
+            (datetime(2025, 4, 1), 7.0),
+        ])
