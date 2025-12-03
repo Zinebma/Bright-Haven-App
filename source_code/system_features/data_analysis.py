@@ -43,5 +43,36 @@ class MoodSummary:
         self.period_start = period_start
         self.average = float(average)
         self.count = int(count)
-        self.minimum = float(minimum)
-        self.maximum = float(maximum)
+        self.minimum = int(minimum)
+        self.maximum = int(maximum)
+
+# Below we are creating a function that accepts the mood rating (1-10) and which saves it with a timestamp.
+# It creates one "mood log" as a dictionary
+# Returns a dictionary like below:
+"""
+     {
+        "timestamp": <datetime>,
+        "rating": <int 1-10>,
+        "keywords": <str or None>,
+        "user_id": <int or None>"
+     }
+"""
+# User_id can be optional (int or None) as this app is for single user; however it can be used for multiple users later if need
+
+def create_mood_log(rating, timestamp=None, keywords=None, user_id=None):
+    if timestamp is None:
+        timestamp = datetime.now()
+
+    rating = int(rating)
+
+    if rating < 1:    # To make sure rating is in the range 1-10
+        rating = 1    # In case the menu becomes faulty and accidentally passes numbers outside this range
+    if rating > 10:
+        rating = 10
+
+    return {
+        "timestamp": timestamp,
+        "rating": rating,
+        "keywords": keywords,
+        "user_id": user_id
+    }
