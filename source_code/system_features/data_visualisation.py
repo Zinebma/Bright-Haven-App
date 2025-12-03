@@ -1,5 +1,5 @@
 # Importing libraries necessary for graphing, figure customisation, and colour randomisation
-from matplotlib import pyplot as plt, dates as mdates
+from matplotlib import pyplot as plt, dates as mdates, colors as mcolors
 
 import seaborn as sns
 import random
@@ -21,6 +21,15 @@ class MoodVisualisation:
     # The second in the pair will be the fill between colour for line graphs
     colour_pairs = [("#FF6B9A", "#FFC1CC"), ("#FF8C69", "#FFD8B1"), ("#B085FF", "#E3C9FF"), ("#6CE3B0", "#C9FFE5"),
         ("#4DB3FF", "#B3E5FF"),("#A88CFF", "#D6C9FF")]
+
+    bar_colour_pairs = [
+    ("#C2185B", "#FFC1CC"),
+    ("#FF5722", "#FFD8B1"),
+    ("#6A1B9A", "#E3C9FF"),
+    ("#009688", "#C9FFE5"),
+    ("#0277BD", "#B3E5FF"),
+    ("#7B1FA2", "#D6C9FF")
+]
 
     # Constructor of the class - setting the bar graph colour to a standard pink, setting a consistent figure sizing
     def __init__(self, fig_size=(10,5), bar_colour="#FF6B9A"):
@@ -97,6 +106,7 @@ class MoodVisualisation:
         plt.show()
 
     def plot_monthly_average(self, data):
+
         months = []
         mood_values = []
 
@@ -104,18 +114,30 @@ class MoodVisualisation:
             months.append(row[0].strftime("%b"))
             mood_values.append(row[1])
 
-        plt.bar(months, mood_values, color=self.bar_colour)
-        plt.title("Monthly Average Mood")
+        light_colour, base_colour = random.choice(self.bar_colour_pairs)
+
+        colour_heat_map = mcolors.LinearSegmentedColormap.from_list("muted_shade", [light_colour, base_colour])
+        colours = [colour_heat_map(mood / 10) for mood in mood_values]
+        bars = plt.bar(months, mood_values, color=colours)
+        plt.title("Monthly Average Mood", fontsize=20, pad=20)
+        plt.xlabel("Month", fontsize=20)
         plt.xlabel("Month")
         plt.ylabel("Average Mood")
-        plt.ylim(0, 10)  # mood scale from 0 to 10
+        plt.bar_label(bars, labels=[f"{v:.1f}" for v in mood_values], padding=3, fontsize=10, weight='bold')
+        plt.yticks(range(1,11,1))  # mood scale from 0 to 10
         plt.show()
 
 
 graph = MoodVisualisation()
 graph.plot_monthly_average([
-            (datetime(2025, 1, 1), 6.7),
-            (datetime(2025, 2, 1), 7.2),
-            (datetime(2025, 3, 1), 6.9),
-            (datetime(2025, 4, 1), 7.0),
+            (datetime(2025, 1, 1), 1.5),
+            (datetime(2025, 2, 1), 3),
+            (datetime(2025, 3, 1), 5.7),
+            (datetime(2025, 4, 1), 10),
+            (datetime(2025, 5, 1), 2.6),
+            (datetime(2025, 6, 1), 7),
+            (datetime(2025, 7, 1), 4),
+            (datetime(2025, 8, 1), 8),
+    (datetime(2025, 9, 1), 9),
+    (datetime(2025, 10, 1), 10)
         ])
