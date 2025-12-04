@@ -131,12 +131,17 @@ def group_by_period(mood_logs, period_type):
 # Each with date, average, min, max and count for that period
     return summaries
 
-
+# Daily averages- It calls group_by_period function to create daily mood summaries:
+# For all three helper functions below; each MoodSummary contains the summary statistics: average mood rating, minimum mood rating, maximum mood rating and count of ratings.
 def summarise_daily_mood(mood_logs):
     return group_by_period(mood_logs, "day")
 
+
+
+# Weekly averages- It calls group_by_period function to create weekly mood summaries
 def summarise_weekly_mood(mood_logs):
     return group_by_period(mood_logs, "week")
 
+# Monthly averages- It calls group_by_period function to create monthly mood summaries.
 def summarise_monthly_mood(mood_logs):
     return group_by_period(mood_logs, "month")
