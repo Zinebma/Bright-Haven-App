@@ -127,6 +127,27 @@ class MoodVisualisation:
         plt.yticks(range(1,11,1))  # mood scale from 0 to 10
         plt.show()
 
+    def plotting_validation(self, data):
+        if not data:
+            raise ValueError("Sorry - no data is available for plotting.")
+
+        for row in data:
+            if not isinstance(row, (list, tuple)) or len(row) != 2:
+                raise ValueError(f"Invalid row format.")
+
+            date, mood = row
+
+            if not isinstance(date, datetime):
+                raise TypeError(f"Date must be a datetime object.")
+
+            try:
+                mood = int(mood)
+            except (ValueError, TypeError):
+                raise ValueError(f"Mood value must be an integer.")
+
+            if not (1 <= mood <= 10):
+                raise ValueError("Mood value out of range (1–10).")
+
 
 graph = MoodVisualisation()
 graph.plot_monthly_average([
