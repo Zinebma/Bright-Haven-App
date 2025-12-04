@@ -130,3 +130,13 @@ def group_by_period(mood_logs, period_type):
 # Summaries now holds one MoonSummary record per period
 # Each with date, average, min, max and count for that period
     return summaries
+
+
+def summarise_daily_mood(mood_logs):
+    return group_by_period(mood_logs, "day")
+
+def summarise_weekly_mood(mood_logs):
+    return group_by_period(mood_logs, "week")
+
+def summarise_monthly_mood(mood_logs):
+    return group_by_period(mood_logs, "month")
