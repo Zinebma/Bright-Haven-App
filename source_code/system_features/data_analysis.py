@@ -33,7 +33,7 @@
 # minimum: lowest mood rating in that period
 # maximum: highest mood rating in that period
 
-# We use this so the rest of the program can easily access: "for this day/week/month; what was the average mood, min, max etc.?
+# We use this so the rest of the program can easily access: "for this day/week/month; what was the average mood, min, max etc.?"
 
 from collections import defaultdict
 from datetime import datetime, date
@@ -57,16 +57,17 @@ class MoodSummary:
         "user_id": <int or None>"
      }
 """
-# User_id can be optional (int or None) as this app is for single user; however it can be used for multiple users later if need
+# User_id can be optional (int or None) as this app is a single user app; however it can be used for multiple users later if needed.
 
 def create_mood_log(rating, timestamp=None, keywords=None, user_id=None):
     if timestamp is None:
         timestamp = datetime.now()
 
     rating = int(rating)
+# Below is to make sure rating is in the range 1-10
+# In case the menu becomes faulty and accidentally passes numbers outside this range
 
-    if rating < 1:    # To make sure rating is in the range 1-10
-        rating = 1    # In case the menu becomes faulty and accidentally passes numbers outside this range
+    if rating < 1: rating = 1
     if rating > 10:
         rating = 10
 
@@ -76,3 +77,39 @@ def create_mood_log(rating, timestamp=None, keywords=None, user_id=None):
         "keywords": keywords,
         "user_id": user_id
     }
+
+def group_by_period(mood_logs, period_type):
+
+    groups = defaultdict(list)
+
+    for log in mood_logs:
+        tstamp = log["timestamp"]
+        rating = int(log["rating"])
+
+        if rating < 1: rating = 1
+        if rating > 10:
+            rating = 10
+
+        if period_type == "day":
+            key_date = tstamp.date()
+        elif period_type == "week":
+            year, week_number, _ = tstamp.isocalendar()
+            key_date = date.fromisocalendar(year, week_number, 1)
+        elif period_type == "month":
+            key_date = date(tstamp.year, tstamp.month, 1)
+        else:
+            key_date = tstamp.date()
+
+        groups[key_date].append(rating)
+    summaries = []
+
+    for period_start in sorted(groups.keys()):
+        ratings = groups[period_start]
+        count = len(ratings)
+        average = sum(ratings) / count
+        minimum = min(ratings)
+        maximum = max(ratings)
+
+        summaries.append(MoodSummary(period_start, average, count, minimum, maximum))
+
+    return summaries
