@@ -78,6 +78,15 @@ def create_mood_log(rating, timestamp=None, keywords=None, user_id=None):
         "user_id": user_id
     }
 
+
+
+
+# Function below is the main logic that wil be used by each period type: day, week and month summaries later.
+# It takes many mood logs, groups them by day, week or month and calculates stats for each group.
+# Mood_logs is a list of dictionaries with at least: "timestamp" and "rating"
+# Extra fields like "keywords" and "user_id" may be present,  but are not used in the averaging.
+# Returns a list of MoodSummary records.
+
 def group_by_period(mood_logs, period_type):
 
     groups = defaultdict(list)
@@ -90,11 +99,16 @@ def group_by_period(mood_logs, period_type):
         if rating > 10:
             rating = 10
 
+# Picking the date representing this period
         if period_type == "day":
             key_date = tstamp.date()
+
+# We always use Monday as the label for that week; hence using isocalendar
         elif period_type == "week":
             year, week_number, _ = tstamp.isocalendar()
             key_date = date.fromisocalendar(year, week_number, 1)
+
+# One summary per month, labelled with the 1st of that month
         elif period_type == "month":
             key_date = date(tstamp.year, tstamp.month, 1)
         else:
@@ -103,6 +117,7 @@ def group_by_period(mood_logs, period_type):
         groups[key_date].append(rating)
     summaries = []
 
+# Sorting dates so results come out in order (oldest to newest)
     for period_start in sorted(groups.keys()):
         ratings = groups[period_start]
         count = len(ratings)
@@ -112,4 +127,6 @@ def group_by_period(mood_logs, period_type):
 
         summaries.append(MoodSummary(period_start, average, count, minimum, maximum))
 
+# Summaries now holds one MoonSummary record per period
+# Each with date, average, min, max and count for that period
     return summaries
