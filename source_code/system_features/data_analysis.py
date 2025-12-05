@@ -46,6 +46,13 @@ class MoodSummary:
         self.minimum = int(minimum)
         self.maximum = int(maximum)
 
+# __repr__ is telling Python what to print when a MoodSummary is printed
+# It makes the printed output nicer and human-readable
+    def __repr__(self):
+        return (f"MoodSummary(period_start={self.period_start}, "
+                f"average={self.average:.2f}, count={self.count},"
+                f"minimum={self.minimum}, maximum={self.maximum})"
+                
 # Below we are creating a function that accepts the mood rating (1-10) and which saves it with a timestamp.
 # It creates one "mood log" as a dictionary
 # Returns a dictionary like below:
@@ -57,6 +64,7 @@ class MoodSummary:
         "user_id": <int or None>"
      }
 """
+
 # User_id can be optional (int or None) as this app is a single user app; however it can be used for multiple users later if needed.
 
 def create_mood_log(rating, timestamp=None, keywords=None, user_id=None):
