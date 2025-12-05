@@ -145,3 +145,27 @@ def summarise_weekly_mood(mood_logs):
 # Monthly averages- It calls group_by_period function to create monthly mood summaries.
 def summarise_monthly_mood(mood_logs):
     return group_by_period(mood_logs, "month")
+
+
+
+# Below is a data aggregation function that prepare cleaned group data e.g. list of average scores over 30 days that are ordered by date for graphing section.
+# It doesn't calculate anything new; it just rearranges the previous functions' results into two simple lists that are easy for graphs; dates and averages (time and mood).
+# Inputs are a list of summaries (MoodSummary records) which already contain the summary stats (average, minimum, maximum, count) for each period.
+# This function takes those mood summaries (aggregated mood data) and extracts two simple lists:
+# dates (period_start values) and
+# averages (average mood for each period)
+def build_time_series(summaries):
+
+    def get_period_start(summary):
+        return summary.period_start
+
+    ordered = sorted(summaries, key=get_period_start)
+
+    dates = []
+    averages = []
+
+    for summary in ordered:
+        dates.append(summary.period_start)
+        averages.append(summary.average)
+
+    return dates, averages
