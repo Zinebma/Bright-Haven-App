@@ -51,5 +51,17 @@ class TestMoodVisualisation(unittest.TestCase):
                                    datetime(2025, 11, 4),datetime(2025, 11, 3) ],
                                   [1,2,3])
 
+    # def test_no_data_in_last_7_days_lower_edge_case(self):
+    #     graph = MoodVisualisation()
+    #     with self.assertRaises(ValueError):
+    #         graph.last_seven_days([datetime(2025, 11, 29)],[1])
+    #
+    # def test_no_data_in_last_30_days(self):
+    #     graph = MoodVisualisation()
+    #     with self.assertRaises(ValueError):
+    #         graph.last_seven_days([datetime(2025, 11, 5),
+    #                                datetime(2025, 11, 4),datetime(2025, 11, 3) ],
+    #                               [1,2,3])
+
 if __name__ == "__main__":
     unittest.main()
