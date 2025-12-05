@@ -1,14 +1,15 @@
 # Importing libraries necessary for graphing, figure customisation, and colour randomisation
-from matplotlib import pyplot as plt, dates as mdates, colors as mcolors
+from matplotlib import pyplot as plt, dates as mdates, colors as mcolors, ticker as mticker
 
 import seaborn as sns
 import random
-from datetime import datetime
+from datetime import datetime, timedelta
 
 # Using the seaborn package here to set some global styles: grid style, general sizing, font, and font weight
-sns.set_style('whitegrid')
-sns.set_context('notebook')
+plt.style.use('seaborn-v0_8-whitegrid')
 plt.rcParams['font.family'] = 'Comic Sans MS'
+plt.rcParams['figure.facecolor'] = 'white'
+plt.rcParams['axes.facecolor'] = 'white'
 plt.rcParams['axes.titleweight'] = 'bold'
 plt.rcParams['axes.labelweight'] = 'bold'
 
@@ -38,24 +39,46 @@ class MoodVisualisation:
 
     # Creating a method for graphing/visualising the last 7 days of entries
     def last_seven_days(self, dates, mood_values):
+        # running the validation method or the inputs
         self.plotting_validation(dates, mood_values)
+
         # This randomises the colouring pair for the graph each time the method is run
         line_colour, fill_colour = random.choice(self.colour_pairs)
+
+        # checking all dates provided to method are within the last 7 days and raising an error if there are none
+        seven_days_ago = datetime.today() - timedelta(days=7)
+        correct_dates = [(d, m) for d, m in zip(dates, mood_values) if d >= seven_days_ago]
+
+        if not correct_dates:
+            raise ValueError("No data available in the last 7 days.")
+
+        # this splits the pairing back into 2 lists ready for plotting
+        dates_to_plot, mood_to_plot = zip(*correct_dates)
+
 
         # Setting the figure size
         plt.figure(figsize=self.fig_size)
         # Plotting the dates on the X axis, and mood values on the Y axis
         # Setting a star marker type and size, a dashed line style, and setting the line colour from above
-        plt.plot(dates, mood_values, marker='*', markersize=15,linestyle='--', color=line_colour)
+        plt.plot(dates_to_plot, mood_to_plot, marker='*', markersize=15,linestyle='--', color=line_colour)
         # Setting the title and making the size larger
+        ax = plt.gca()
+        ax.xaxis.set_major_formatter(mdates.DateFormatter('%d/%m/%Y'))
+        ax.xaxis.set_major_locator(mdates.DayLocator())
+
+        ax.spines['left'].set_linewidth(1.5)  # only this plot
+        ax.spines['bottom'].set_linewidth(1.5)  # only this plot
+        ax.spines['left'].set_color('black')
+        ax.spines['bottom'].set_color('black')
+        ax.yaxis.set_ticks_position('left')  # only this plot
+        ax.xaxis.set_ticks_position('bottom')  # only this plot
+
         plt.title("Last 7 Days", fontsize=20)
         # Adding axes labels - using labelpad to move the axes labels further away from the grid lines
         plt.xlabel("Date", labelpad=20)
         plt.ylabel("Mood Rating")
         # This creates the shaded colour below the line in the randomised colour and setting a transparency with alpha
-        plt.fill_between(dates, mood_values,  color=fill_colour, alpha=0.3)
-        # Setting a rotation to the tick labels for readability, and styling the text
-        plt.xticks(rotation=45, fontsize=10, fontweight='bold')
+        plt.fill_between(dates_to_plot, mood_to_plot,  color=fill_colour, alpha=0.3)
         # Setting a range to ensure each mood value (1-10) is represented on the graph + styling
         plt.yticks(range(1, 11, 1), fontsize=12, fontweight='bold')
         # Using tight layout to confidently ensure that all spacing on graph is readable
@@ -67,23 +90,39 @@ class MoodVisualisation:
         self.plotting_validation(dates, mood_values)
         # This randomises the colouring pair for the graph each time the method is run
         line_colour, fill_colour = random.choice(self.colour_pairs)
+        thirty_days_ago = datetime.today() - timedelta(days=30)
+        correct_dates = [(d, m) for d, m in zip(dates, mood_values) if d >= thirty_days_ago]
+
+        if not correct_dates:
+            raise ValueError("No data available in the last 30 days.")
+
+        dates_to_plot, mood_to_plot = zip(*correct_dates)
+
 
         # Setting the figure size
         plt.figure(figsize=self.fig_size)
         # Setting a diamond marker with a smaller size for visibility with more time points
         # Setting line style and colour as previously
-        plt.plot(dates, mood_values, marker='d', markersize=8,linestyle='--', color=line_colour)
+        plt.plot(dates_to_plot, mood_to_plot, marker='d', markersize=8,linestyle='--', color=line_colour)
         # Setting plot title and labels, using pad to bring the title up and away from the grid
         plt.title("Last 30 Days", fontsize=20, pad=20)
         plt.xlabel("Date", labelpad=20)
         plt.ylabel("Mood Rating")
+        ax = plt.gca()
+        if len(dates_to_plot) == 1:
+            ax.set_xticks(dates_to_plot)
+        else:
+            ax.xaxis.set_major_locator(mticker.MaxNLocator(nbins=10))  # limits to ~10 ticks
+            ax.xaxis.set_major_formatter(mdates.DateFormatter('%d-%m-%Y'))
 
-        plt.gca().xaxis.set_major_locator(mdates.DayLocator(interval=3))
-        plt.gca().xaxis.set_major_formatter(mdates.DateFormatter('%d-%m-%Y'))
+        # Rotate and style the labels
+        for tick in ax.get_xticklabels():
+            tick.set_rotation(45)
+            tick.set_fontsize(10)
+            tick.set_fontweight('bold')
 
         # This creates the shaded colour below the line in the randomised colour
-        plt.fill_between(dates, mood_values,  color=fill_colour, alpha=0.3)
-        plt.xticks(rotation=45, fontsize=10, fontweight='bold')
+        plt.fill_between(dates_to_plot, mood_to_plot,  color=fill_colour, alpha=0.3)
         plt.yticks(range(1, 11, 1), fontsize=12, fontweight='bold')
         plt.tight_layout()
         plt.show()
@@ -123,14 +162,14 @@ class MoodVisualisation:
 
 
 graph = MoodVisualisation()
-graph.plot_monthly_average([
-            datetime(2025, 1, 1),
+graph.last_seven_days([
+            datetime(2025, 12, 5),
             datetime(2025, 2, 1),
             datetime(2025, 3, 1),
-            datetime(2025, 4, 1),
+            datetime(2025, 12, 3),
             datetime(2025, 5, 1),
-            datetime(2025, 6, 1),
-            datetime(2025, 7, 1),
+            datetime(2025, 11, 20),
+            datetime(2025, 10, 2),
             datetime(2025, 8, 1),
             datetime(2025, 9, 1),
             datetime(2025, 10, 1)
