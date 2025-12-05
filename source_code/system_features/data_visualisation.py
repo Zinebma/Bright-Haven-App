@@ -48,7 +48,7 @@ class MoodVisualisation:
         # checking all dates provided to method are within the last 7 days and raising an error if there are none
         seven_days_ago = datetime.today() - timedelta(days=7)
         correct_dates = [(d, m) for d, m in zip(dates, mood_values) if d >= seven_days_ago]
-
+        correct_dates.sort(key=lambda x: x[0])
         if not correct_dates:
             raise ValueError("No data available in the last 7 days.")
 
@@ -64,7 +64,7 @@ class MoodVisualisation:
         # Setting the title and making the size larger
         ax = plt.gca()
         ax.xaxis.set_major_formatter(mdates.DateFormatter('%d/%m/%Y'))
-        ax.xaxis.set_major_locator(mdates.DayLocator())
+        plt.xticks(dates_to_plot)
 
         ax.spines['left'].set_linewidth(1.5)  # only this plot
         ax.spines['bottom'].set_linewidth(1.5)  # only this plot
@@ -92,11 +92,12 @@ class MoodVisualisation:
         line_colour, fill_colour = random.choice(self.colour_pairs)
         thirty_days_ago = datetime.today() - timedelta(days=30)
         correct_dates = [(d, m) for d, m in zip(dates, mood_values) if d >= thirty_days_ago]
-
+        correct_dates.sort(key=lambda x: x[0])
         if not correct_dates:
             raise ValueError("No data available in the last 30 days.")
 
         dates_to_plot, mood_to_plot = zip(*correct_dates)
+
 
 
         # Setting the figure size
@@ -109,17 +110,9 @@ class MoodVisualisation:
         plt.xlabel("Date", labelpad=20)
         plt.ylabel("Mood Rating")
         ax = plt.gca()
-        if len(dates_to_plot) == 1:
-            ax.set_xticks(dates_to_plot)
-        else:
-            ax.xaxis.set_major_locator(mticker.MaxNLocator(nbins=10))  # limits to ~10 ticks
-            ax.xaxis.set_major_formatter(mdates.DateFormatter('%d-%m-%Y'))
+        ax.xaxis.set_major_formatter(mdates.DateFormatter('%d/%m/%Y'))
+        plt.xticks(dates_to_plot)
 
-        # Rotate and style the labels
-        for tick in ax.get_xticklabels():
-            tick.set_rotation(45)
-            tick.set_fontsize(10)
-            tick.set_fontweight('bold')
 
         # This creates the shaded colour below the line in the randomised colour
         plt.fill_between(dates_to_plot, mood_to_plot,  color=fill_colour, alpha=0.3)
@@ -162,16 +155,16 @@ class MoodVisualisation:
 
 
 graph = MoodVisualisation()
-graph.last_seven_days([
-            datetime(2025, 12, 5),
-            datetime(2025, 2, 1),
-            datetime(2025, 3, 1),
+graph.last_thirty_days([
+            datetime(2025, 11, 5),
+            datetime(2025, 12, 1),
+            datetime(2025, 12, 2),
             datetime(2025, 12, 3),
-            datetime(2025, 5, 1),
-            datetime(2025, 11, 20),
-            datetime(2025, 10, 2),
-            datetime(2025, 8, 1),
-            datetime(2025, 9, 1),
+            datetime(2025, 11, 4),
+            datetime(2025, 10, 30),
+            datetime(2025, 11, 29),
+            datetime(2025, 11, 28),
+            datetime(2025, 11, 27),
             datetime(2025, 10, 1)
         ], [1,2,3,4,5,6,7,8,9,10])
 
