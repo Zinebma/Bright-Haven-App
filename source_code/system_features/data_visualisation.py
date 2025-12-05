@@ -154,17 +154,4 @@ class MoodVisualisation:
                 raise ValueError("Mood value out of range (1–10).")
 
 
-graph = MoodVisualisation()
-graph.last_thirty_days([
-            datetime(2025, 11, 5),
-            datetime(2025, 12, 1),
-            datetime(2025, 12, 2),
-            datetime(2025, 12, 3),
-            datetime(2025, 11, 4),
-            datetime(2025, 10, 30),
-            datetime(2025, 11, 29),
-            datetime(2025, 11, 28),
-            datetime(2025, 11, 27),
-            datetime(2025, 10, 1)
-        ], [1,2,3,4,5,6,7,8,9,10])
 
