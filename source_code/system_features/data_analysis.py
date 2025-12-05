@@ -112,7 +112,7 @@ def group_by_period(mood_logs, period_type):
         elif period_type == "month":
             key_date = date(tstamp.year, tstamp.month, 1)
         else:
-            key_date = tstamp.date()
+            raise ValueError(f"Invalid period type- must be day, week or month: {period_type}")
 
         groups[key_date].append(rating)
     summaries = []
@@ -169,3 +169,47 @@ def build_time_series(summaries):
         averages.append(summary.average)
 
     return dates, averages
+
+# Below we are defining a function to cleanly retrieve historical logs for viewing.
+# Inputs are mood_logs (list of mood log dictionaries from database)
+# It sorts logs by timestamp (newest first)
+# Keeps only simple fields for display: "timestamp", "rating" and "keywords".
+# It builds a table-like structure of raw entries.
+# If limit is given; returns only that many logs.
+# Keywords are optional; we are using .get to avoid errors if keyword is missing.
+# .get means: if this mood log has keywords, use them; if not, just set keywords to None and don't crash
+""" Example of how the data might be displayed:
+
+        Time                    Mood   Keywords
+        ---------------------   ----   --------
+        2025-06-02 18:00        8      "tired"
+        2025-06-02 10:30        5      "stressed
+"""
+def slice_logs_for_display(mood_logs, limit=None):
+
+    def get_timestamp(log):
+        return log["timestamp"]
+
+    sorted_logs = sorted(mood_logs, key=get_timestamp, reverse=True)
+
+    if limit is not None:
+        sorted_logs = sorted_logs[: int(limit)]
+
+    result = []
+
+    for log in sorted_logs:
+        rating = int(log["rating"])
+        if rating < 1: rating = 1
+        if rating > 10:
+            rating = 10
+
+        keywords = log.get["keywords"]
+
+        result.append({
+            "timestamp": log["timestamp"],
+            "rating": rating,
+            "keywords": keywords
+        })
+
+    return result
+
