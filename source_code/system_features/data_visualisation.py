@@ -37,16 +37,7 @@ class MoodVisualisation:
         self.bar_colour = bar_colour
 
     # Creating a method for graphing/visualising the last 7 days of entries
-    def last_seven_days(self, data):
-
-        # Creating empty lists for dates (X) and mood_values (Y)
-        dates = []
-        mood_values = []
-
-        # Using a for loop to add all data to its respective list
-        for row in data:
-            dates.append(row[0])
-            mood_values.append(row[1])
+    def last_seven_days(self, dates, mood_values):
 
         # This randomises the colouring pair for the graph each time the method is run
         line_colour, fill_colour = random.choice(self.colour_pairs)
@@ -72,15 +63,7 @@ class MoodVisualisation:
         # This shows the graph to the user
         plt.show()
 
-    def last_thirty_days(self, data):
-        # Creating empty lists for dates (X) and mood_values (Y)
-        dates = []
-        mood_values = []
-
-        # Using a for loop to add all data to the correct list
-        for row in data:
-            dates.append(row[0])
-            mood_values.append(row[1])
+    def last_thirty_days(self, dates, mood_values):
 
         # This randomises the colouring pair for the graph each time the method is run
         line_colour, fill_colour = random.choice(self.colour_pairs)
@@ -105,60 +88,64 @@ class MoodVisualisation:
         plt.tight_layout()
         plt.show()
 
-    def plot_monthly_average(self, data):
-
-        months = []
-        mood_values = []
-
-        for row in data:
-            months.append(row[0].strftime("%b"))
-            mood_values.append(row[1])
+    def plot_monthly_average(self, dates, mood_values):
 
         light_colour, base_colour = random.choice(self.bar_colour_pairs)
-
+        months = [date.strftime("%B") for date in dates]
         colour_heat_map = mcolors.LinearSegmentedColormap.from_list("muted_shade", [light_colour, base_colour])
         colours = [colour_heat_map(mood / 10) for mood in mood_values]
         bars = plt.bar(months, mood_values, color=colours)
+        plt.figure(figsize=self.fig_size)
         plt.title("Monthly Average Mood", fontsize=20, pad=20)
         plt.xlabel("Month", fontsize=20)
-        plt.xlabel("Month")
         plt.ylabel("Average Mood")
         plt.bar_label(bars, labels=[f"{v:.1f}" for v in mood_values], padding=3, fontsize=10, weight='bold')
         plt.yticks(range(1,11,1))  # mood scale from 0 to 10
         plt.show()
 
-    def plotting_validation(self, data):
-        if not data:
+    def plotting_validation(self, dates, mood_values):
+        if not dates or not mood_values:
             raise ValueError("Sorry - no data is available for plotting.")
 
-        for row in data:
-            if not isinstance(row, (list, tuple)) or len(row) != 2:
-                raise ValueError(f"Invalid row format.")
-
-            date, mood = row
-
+        if len(dates) != len(mood_values):
+            raise ValueError("Sorry - number of dates and number of mood values do not match.")
+        for date in dates:
             if not isinstance(date, datetime):
-                raise TypeError(f"Date must be a datetime object.")
+                raise TypeError(f"All dates must be datetime objects.")
 
-            try:
-                mood = int(mood)
-            except (ValueError, TypeError):
-                raise ValueError(f"Mood value must be an integer.")
+        for mood in mood_values:
+            if not isinstance(mood, (int, float)):
+                raise ValueError(f"All mood values must numeric.")
 
             if not (1 <= mood <= 10):
                 raise ValueError("Mood value out of range (1–10).")
 
 
 graph = MoodVisualisation()
-graph.plot_monthly_average([
-            (datetime(2025, 1, 1), 1.5),
-            (datetime(2025, 2, 1), 3),
-            (datetime(2025, 3, 1), 5.7),
-            (datetime(2025, 4, 1), 10),
-            (datetime(2025, 5, 1), 2.6),
-            (datetime(2025, 6, 1), 7),
-            (datetime(2025, 7, 1), 4),
-            (datetime(2025, 8, 1), 8),
-            (datetime(2025, 9, 1), 9),
-            (datetime(2025, 10, 1), 10)
-        ])
+try:
+    graph.plotting_validation([
+            datetime(2025, 1, 1),
+            datetime(2025, 2, 1),
+            datetime(2025, 3, 1),
+            datetime(2025, 4, 1),
+            datetime(2025, 5, 1),
+            datetime(2025, 6, 1),
+            datetime(2025, 7, 1),
+            datetime(2025, 8, 1),
+            datetime(2025, 9, 1),
+            datetime(2025, 10, 1)
+        ], [1,2,3,4,5,6,7,8,9,10])
+    graph.plot_monthly_average([
+            datetime(2025, 1, 1),
+            datetime(2025, 2, 1),
+            datetime(2025, 3, 1),
+            datetime(2025, 4, 1),
+            datetime(2025, 5, 1),
+            datetime(2025, 6, 1),
+            datetime(2025, 7, 1),
+            datetime(2025, 8, 1),
+            datetime(2025, 9, 1),
+            datetime(2025, 10, 1)
+        ], [1,2,3,4,5,6,7,8,9,10])
+except ValueError as e:
+    print(f"Cannot plot data: {e}")
