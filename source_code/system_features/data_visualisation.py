@@ -38,7 +38,7 @@ class MoodVisualisation:
 
     # Creating a method for graphing/visualising the last 7 days of entries
     def last_seven_days(self, dates, mood_values):
-
+        self.plotting_validation(dates, mood_values)
         # This randomises the colouring pair for the graph each time the method is run
         line_colour, fill_colour = random.choice(self.colour_pairs)
 
@@ -64,7 +64,7 @@ class MoodVisualisation:
         plt.show()
 
     def last_thirty_days(self, dates, mood_values):
-
+        self.plotting_validation(dates, mood_values)
         # This randomises the colouring pair for the graph each time the method is run
         line_colour, fill_colour = random.choice(self.colour_pairs)
 
@@ -89,13 +89,14 @@ class MoodVisualisation:
         plt.show()
 
     def plot_monthly_average(self, dates, mood_values):
-
+        self.plotting_validation(dates, mood_values)
         light_colour, base_colour = random.choice(self.bar_colour_pairs)
         months = [date.strftime("%B") for date in dates]
         colour_heat_map = mcolors.LinearSegmentedColormap.from_list("muted_shade", [light_colour, base_colour])
         colours = [colour_heat_map(mood / 10) for mood in mood_values]
-        bars = plt.bar(months, mood_values, color=colours)
         plt.figure(figsize=self.fig_size)
+        bars = plt.bar(months, mood_values, color=colours)
+
         plt.title("Monthly Average Mood", fontsize=20, pad=20)
         plt.xlabel("Month", fontsize=20)
         plt.ylabel("Average Mood")
@@ -122,8 +123,7 @@ class MoodVisualisation:
 
 
 graph = MoodVisualisation()
-try:
-    graph.plotting_validation([
+graph.plot_monthly_average([
             datetime(2025, 1, 1),
             datetime(2025, 2, 1),
             datetime(2025, 3, 1),
@@ -135,17 +135,4 @@ try:
             datetime(2025, 9, 1),
             datetime(2025, 10, 1)
         ], [1,2,3,4,5,6,7,8,9,10])
-    graph.plot_monthly_average([
-            datetime(2025, 1, 1),
-            datetime(2025, 2, 1),
-            datetime(2025, 3, 1),
-            datetime(2025, 4, 1),
-            datetime(2025, 5, 1),
-            datetime(2025, 6, 1),
-            datetime(2025, 7, 1),
-            datetime(2025, 8, 1),
-            datetime(2025, 9, 1),
-            datetime(2025, 10, 1)
-        ], [1,2,3,4,5,6,7,8,9,10])
-except ValueError as e:
-    print(f"Cannot plot data: {e}")
+
