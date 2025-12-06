@@ -3,29 +3,63 @@ from datetime import datetime
 from system_features.data_visualisation import MoodVisualisation
 
 class TestMoodVisualisation(unittest.TestCase):
+    # Testing that the constructor default does create the consistent graph sizing
     def test_figure_in_constructor(self):
-        mv = MoodVisualisation()
-        self.assertEqual(mv.fig_size, (10, 5))
+        graph = MoodVisualisation()
+        self.assertEqual(graph.fig_size, (10, 5))
 
-    def test_empty_data(self):
+    # Testing using empty inputs for both inputs
+    def test_both_empty_data(self):
         graph = MoodVisualisation()
         with self.assertRaises(ValueError):
             graph.plotting_validation([],[])
 
-    def test_wrong_lengths(self):
+    # This test should fail from length mismatch too, but testing empty dates input only
+    def test_dates_empty_data(self):
         graph = MoodVisualisation()
         with self.assertRaises(ValueError):
-            graph.plotting_validation([datetime(2025, 11, 5), datetime(2025, 12, 1), datetime(2025, 12, 2), datetime(2025, 12, 3), datetime(2025, 11, 4)],[1,3,4,5])
+            graph.plotting_validation([],[1])
 
-    def test_string_numeric_mood(self):
+    # This test should fail from length mismatch too, but testing empty moods input only
+    def test_moods_empty_data(self):
         graph = MoodVisualisation()
         with self.assertRaises(ValueError):
-            graph.plotting_validation([datetime(2025, 11, 5), datetime(2025, 12, 1)], ["1", "2"])
+            graph.plotting_validation([datetime(2025, 11, 5)],[])
+
+    # Testing a length mismatch when the dates input is longer
+    def test_length_mismatch_longer_dates(self):
+        graph = MoodVisualisation()
+        with self.assertRaises(ValueError):
+            graph.plotting_validation([datetime(2025, 11, 5),
+                                       datetime(2025, 12, 1),
+                                       datetime(2025, 12, 2),
+                                       datetime(2025, 12, 3),
+                                       datetime(2025, 11, 4)],[1,3,4,5])
+
+    # Testing a length mismatch when the dates input is longer
+    def test_length_mismatch_longer_moods(self):
+        graph = MoodVisualisation()
+        with self.assertRaises(ValueError):
+            graph.plotting_validation([datetime(2025, 11, 5),
+                                       datetime(2025, 12, 1)], [1, 3, 4, 5])
+
+    def test_string_integer_mood(self):
+        graph = MoodVisualisation()
+        with self.assertRaises(ValueError):
+            graph.plotting_validation([datetime(2025, 11, 5),
+                                       datetime(2025, 12, 1)], ["1", "2"])
+
+    def test_string_float_mood(self):
+        graph = MoodVisualisation()
+        with self.assertRaises(ValueError):
+            graph.plotting_validation([datetime(2025, 11, 5),
+                                       datetime(2025, 12, 1)], ["0.1", "2.5"])
 
     def test_string_nonnumeric_mood(self):
         graph = MoodVisualisation()
         with self.assertRaises(ValueError):
-            graph.plotting_validation([datetime(2025, 11, 5), datetime(2025, 12, 1)], ["happy", "sad"])
+            graph.plotting_validation([datetime(2025, 11, 5),
+                                       datetime(2025, 12, 1)], ["happy", "sad"])
 
     def test_string_dates(self):
         graph = MoodVisualisation()
@@ -63,6 +97,8 @@ class TestMoodVisualisation(unittest.TestCase):
         graph = MoodVisualisation()
         with self.assertRaises(ValueError):
             graph.last_thirty_days([datetime(2025, 11, 6)],[3])
+
+
 
 if __name__ == "__main__":
     unittest.main()
