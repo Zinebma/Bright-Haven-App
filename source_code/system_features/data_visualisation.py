@@ -96,9 +96,12 @@ class MoodVisualisation:
         plt.show()
 
     def last_thirty_days(self, dates, mood_values):
+        # Running validation on the inputs provided
         self.plotting_validation(dates, mood_values)
         # This randomises the colouring pair for the graph each time the method is run
         line_colour, fill_colour = random.choice(self.colour_pairs)
+        # Using the same method as before to ensure all dates in the dates_to_plot list are within the last 30 days
+        # and sorting them, raising a value if there are none in that time frame
         thirty_days_ago = datetime.today() - timedelta(days=30)
         correct_dates = [(d, m) for d, m in zip(dates, mood_values) if d >= thirty_days_ago]
         correct_dates.sort(key=lambda x: x[0])
@@ -107,8 +110,6 @@ class MoodVisualisation:
 
         dates_to_plot, mood_to_plot = zip(*correct_dates)
 
-
-
         # Setting the figure size
         plt.figure(figsize=self.fig_size)
         # Setting a diamond marker with a smaller size for visibility with more time points
@@ -116,15 +117,25 @@ class MoodVisualisation:
         plt.plot(dates_to_plot, mood_to_plot, marker='d', markersize=8,linestyle='--', color=line_colour)
         # Setting plot title and labels, using pad to bring the title up and away from the grid
         plt.title("Last 30 Days", fontsize=20, pad=20)
-        plt.xlabel("Date", labelpad=20)
-        plt.ylabel("Mood Rating")
+        # Setting axes labels and styling
+        plt.xlabel("Date", fontsize=15, labelpad=20)
+        plt.ylabel("Mood Rating", fontsize=15, labelpad=20)
         ax = plt.gca()
+
+        # Date formatting and setting ticks and tick lines
         ax.xaxis.set_major_formatter(mdates.DateFormatter('%d/%m/%Y'))
         plt.xticks(dates_to_plot)
-
+        ax.tick_params(axis='both', which='major', length=7, width=1.5)
+        # Using 'spines' to set clear axes lines for the x and y
+        ax.spines['left'].set_linewidth(1.5)
+        ax.spines['bottom'].set_linewidth(1.5)
+        # Setting the colour specifically otherwise axes colour is overwritten by the global styling
+        ax.spines['left'].set_color('black')
+        ax.spines['bottom'].set_color('black')
 
         # This creates the shaded colour below the line in the randomised colour
         plt.fill_between(dates_to_plot, mood_to_plot,  color=fill_colour, alpha=0.3)
+        # Ensuring good styling - y labels increment in 1s, good spacing - and showing the plot
         plt.yticks(range(1, 11, 1), fontsize=12, fontweight='bold')
         plt.tight_layout()
         plt.show()
@@ -196,4 +207,4 @@ moods =  [
     4.2, 6.9, 8, 3.5, 2.2
 ]
 graph = MoodVisualisation()
-graph.last_seven_days(dates, moods)
+graph.last_thirty_days(dates, moods)
