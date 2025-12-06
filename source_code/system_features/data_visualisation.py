@@ -1,7 +1,6 @@
 # Importing libraries necessary for graphing, figure customisation, and colour randomisation
 from matplotlib import pyplot as plt, dates as mdates, colors as mcolors, ticker as mticker
 
-import seaborn as sns
 import random
 from datetime import datetime, timedelta
 
@@ -33,9 +32,8 @@ class MoodVisualisation:
 ]
 
     # Constructor of the class - setting the bar graph colour to a standard pink, setting a consistent figure sizing
-    def __init__(self, fig_size=(10,5), bar_colour="#FF6B9A"):
+    def __init__(self, fig_size=(10,5)):
         self.fig_size = fig_size
-        self.bar_colour = bar_colour
 
     # Creating a method for graphing/visualising the last 7 days of entries
     def last_seven_days(self, dates, mood_values):
