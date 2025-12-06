@@ -3,6 +3,9 @@ from datetime import datetime
 from system_features.data_visualisation import MoodVisualisation
 
 class TestMoodVisualisation(unittest.TestCase):
+    def test_figure_in_constructor(self):
+        mv = MoodVisualisation()
+        self.assertEqual(mv.fig_size, (10, 5))
 
     def test_empty_data(self):
         graph = MoodVisualisation()
@@ -51,17 +54,15 @@ class TestMoodVisualisation(unittest.TestCase):
                                    datetime(2025, 11, 4),datetime(2025, 11, 3) ],
                                   [1,2,3])
 
-    # def test_no_data_in_last_7_days_lower_edge_case(self):
-    #     graph = MoodVisualisation()
-    #     with self.assertRaises(ValueError):
-    #         graph.last_seven_days([datetime(2025, 11, 29)],[1])
-    #
-    # def test_no_data_in_last_30_days(self):
-    #     graph = MoodVisualisation()
-    #     with self.assertRaises(ValueError):
-    #         graph.last_seven_days([datetime(2025, 11, 5),
-    #                                datetime(2025, 11, 4),datetime(2025, 11, 3) ],
-    #                               [1,2,3])
+    def test_no_data_in_last_7_days_edge_case(self):
+        graph = MoodVisualisation()
+        with self.assertRaises(ValueError):
+            graph.last_seven_days([datetime(2025, 11, 29)],[1])
+
+    def test_no_data_in_last_30_days(self):
+        graph = MoodVisualisation()
+        with self.assertRaises(ValueError):
+            graph.last_thirty_days([datetime(2025, 11, 6)],[3])
 
 if __name__ == "__main__":
     unittest.main()
