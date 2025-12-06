@@ -141,7 +141,13 @@ class MoodVisualisation:
         plt.show()
 
     def plot_monthly_average(self, dates, mood_values):
+        # Validating inputs
         self.plotting_validation(dates, mood_values)
+
+        months_seen = set(date.strftime("%Y-%m") for date in dates)
+        if len(months_seen) != len(dates):
+            raise ValueError("Sorry - duplicate entries were detected.")
+
         light_colour, base_colour = random.choice(self.bar_colour_pairs)
         months = [date.strftime("%B") for date in dates]
         colour_heat_map = mcolors.LinearSegmentedColormap.from_list("muted_shade", [light_colour, base_colour])
@@ -179,32 +185,31 @@ class MoodVisualisation:
 
 
 dates = [
-    datetime(2025, 11, 29),
-    datetime(2025, 11, 30),
-    datetime(2025, 12, 4),
-    datetime(2025, 12, 5),
     datetime(2025, 12, 6),
-    datetime(2025, 12, 2),
-    datetime(2025, 12, 1),
-    datetime(2025, 12, 3),
-    datetime(2025, 12, 1),
-    datetime(2025, 6, 11),
-    datetime(2025, 6, 12),
-    datetime(2025, 6, 13),
-    datetime(2025, 6, 14),
-    datetime(2025, 6, 15),
-    datetime(2025, 6, 16),
-    datetime(2025, 6, 17),
-    datetime(2025, 6, 18),
-    datetime(2025, 6, 19),
-    datetime(2025, 6, 20),
+    datetime(2025, 12, 4),
+    datetime(2025, 11, 30),
+    datetime(2025, 11, 29),
+    datetime(2025, 8, 1),
+    datetime(2025, 7, 1),
+    datetime(2025, 6, 1),
+    datetime(2025, 5, 1),
+    datetime(2025, 4, 1),
+    datetime(2025, 3, 1),
+    datetime(2025, 2, 1),
+    datetime(2025, 1, 1),
+    datetime(2024, 1, 1),
+    datetime(2024, 2, 1),
+    datetime(2024, 3, 1),
+    datetime(2024, 4, 1),
+    datetime(2024, 5, 1),
+    datetime(2024, 6, 1),
+    datetime(2024, 7, 1),
+    datetime(2024, 8, 1)
+
+
 ]
 
-moods =  [
-    3.2, 7, 8.5, 2,
-    4.7, 6, 1.3, 9.1, 3,
-    8.8, 2.6, 5.4, 7, 10,
-    4.2, 6.9, 8, 3.5, 2.2
+moods =  [1,2,3,4,5,6,7,8,9,10,1,2,3,4,5,6,7,8,9,10
 ]
 graph = MoodVisualisation()
-graph.last_thirty_days(dates, moods)
+graph.last_seven_days(dates, moods)
