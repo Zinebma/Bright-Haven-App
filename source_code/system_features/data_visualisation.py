@@ -144,21 +144,31 @@ class MoodVisualisation:
         # Validating inputs
         self.plotting_validation(dates, mood_values)
 
-        months_seen = set(date.strftime("%Y-%m") for date in dates)
-        if len(months_seen) != len(dates):
+        # This is only 'keeping' dates within the last year
+        one_year_ago = datetime.today() - timedelta(days=365)
+        correct_dates = [(d, m) for d, m in zip(dates, mood_values) if d >= one_year_ago]
+        correct_dates.sort(key=lambda x: x[0])
+        if not correct_dates:
+            raise ValueError("No data available in the last year.")
+
+        dates_to_plot, mood_to_plot = zip(*correct_dates)
+
+        months_seen = set(date.strftime("%Y-%m") for date in dates_to_plot)
+
+        if len(months_seen) != len(dates_to_plot):
             raise ValueError("Sorry - duplicate entries were detected.")
 
         light_colour, base_colour = random.choice(self.bar_colour_pairs)
-        months = [date.strftime("%B") for date in dates]
+        month_year = [date.strftime("%b %Y") for date in dates_to_plot]
         colour_heat_map = mcolors.LinearSegmentedColormap.from_list("muted_shade", [light_colour, base_colour])
-        colours = [colour_heat_map(mood / 10) for mood in mood_values]
+        colours = [colour_heat_map(mood / 10) for mood in mood_to_plot]
         plt.figure(figsize=self.fig_size)
-        bars = plt.bar(months, mood_values, color=colours)
+        bars = plt.bar(month_year, mood_to_plot, color=colours)
 
         plt.title("Monthly Average Mood", fontsize=20, pad=20)
         plt.xlabel("Month", fontsize=20)
         plt.ylabel("Average Mood")
-        plt.bar_label(bars, labels=[f"{v:.1f}" for v in mood_values], padding=3, fontsize=10, weight='bold')
+        plt.bar_label(bars, labels=[f"{v:.1f}" for v in mood_to_plot], padding=3, fontsize=10, weight='bold')
         plt.yticks(range(1,11,1))  # mood scale from 0 to 10
         plt.show()
 
@@ -185,10 +195,8 @@ class MoodVisualisation:
 
 
 dates = [
-    datetime(2025, 12, 6),
     datetime(2025, 12, 4),
     datetime(2025, 11, 30),
-    datetime(2025, 11, 29),
     datetime(2025, 8, 1),
     datetime(2025, 7, 1),
     datetime(2025, 6, 1),
@@ -209,7 +217,7 @@ dates = [
 
 ]
 
-moods =  [1,2,3,4,5,6,7,8,9,10,1,2,3,4,5,6,7,8,9,10
+moods =  [1,2,3,4,5,6,7,8,9,10,1,2,3,4,5,6,8,9
 ]
 graph = MoodVisualisation()
-graph.last_seven_days(dates, moods)
+graph.plot_monthly_average(dates, moods)
