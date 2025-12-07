@@ -102,7 +102,7 @@ class TestDataAnalysis(unittest.TestCase):
 
 # Testing that group_by_period rejects invalid period_type.
 # If someone calls group_by_period with a wrong period_type e.g. year instead of days/weeks/months, the function should raise a ValueError.
-# If no error happens; it means the test has failed and error handling is not working.
+# If no error happens; then it means the test has failed and error handling is not working.
 # If error is raised; it means the test has passed and error handling is working.
     def test_group_by_period_invalid_type(self):
         logs = fake_log_data()
