@@ -57,7 +57,7 @@ class TestDataAnalysis(unittest.TestCase):
     def test_create_mood_log_limits_high_rating_and_sets_timestamp(self):
         log = create_mood_log(rating=28, keywords="test", user_id=89)
 
-        # Timestamp should be in datetime format; not a string or something else
+        # Function should insert timestamp in datetime format automatically if timestamp is missing
         self.assertIsInstance(log["timestamp"], datetime)
 
         # Rating should be capped at 10; so the rating above which is 28, will be changed to 10.
