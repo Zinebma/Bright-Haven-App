@@ -46,8 +46,7 @@ def fake_log_data():
             "rating": 9,
             "keywords": "energetic",
             "user_id": 1,
-        },
-    ]
+        }]
 
 
 # Below we are creating a test class called TestDataAnalysis
@@ -82,3 +81,22 @@ class TestDataAnalysis(unittest.TestCase):
         # Keyword and user_id also should be passed through as before (empty, None).
         self.assertIsNone(log["keywords"])
         self.assertIsNone(log["user_id"])
+
+
+
+# Testing that __repr__ in MoodSummary returns a readable and nicely printed string.
+# Created a MoodSummary manually and uses our __repr__ method to call that summary.
+# It checks that the output string mentons the class name, includes the period_start date and shows ratings average with 2 decimal places.
+    def test_mood_summary_repr(self):
+        summary = MoodSummary(
+        period_start=date(2025, 11, 6),
+        average=6.5,
+        count=2,
+        minimum=5,
+        maximum=8)
+
+        output = repr(summary)
+        self.assertIn("MoodSummary(", output)
+        self.assertIn("period_start=2025-11-06", output)
+        self.assertIn("average=6.50", output)
+
