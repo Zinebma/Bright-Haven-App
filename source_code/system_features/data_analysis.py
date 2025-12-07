@@ -1,5 +1,5 @@
 
-# Mood tracking and Data Analysis- Person 3- Sadegheh
+# Mood tracking and Data Analysis- By Person 3- Sadegheh
 
 # This code does not talk to the database
 # It expects a list of "mood logs" from the database that look like this:
@@ -35,7 +35,7 @@
 
 # We use this so the rest of the program can easily access: "for this day/week/month; what was the average mood, min, max etc.?"
 
-from collections import defaultdict
+from collections import defaultdict   # Importing required libraries
 from datetime import datetime, date
 
 class MoodSummary:
