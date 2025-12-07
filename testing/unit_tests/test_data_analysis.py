@@ -57,12 +57,28 @@ class TestDataAnalysis(unittest.TestCase):
     def test_create_mood_log_limits_high_rating_and_sets_timestamp(self):
         log = create_mood_log(rating=28, keywords="test", user_id=89)
 
-        # Function should insert timestamp in datetime format automatically if timestamp is missing
+        # Function should insert timestamp in datetime format automatically if timestamp is missing.
         self.assertIsInstance(log["timestamp"], datetime)
 
         # Rating should be capped at 10; so the rating above which is 28, will be changed to 10.
         self.assertEqual(log["rating"], 10)
 
-        # keywords and user_id should be passed through without being changed
+        # keywords and user_id should be passed through without being changed.
         self.assertEqual(log["keywords"], "test")
         self.assertEqual(log["user_id"], 89)
+
+
+
+# Testing that create_mood_log passes "an already provided timestamp" through without modifying it; and that if a rating lower than 1 is given; it changes it to 1.
+    def test_create_mood_log_fixes_low_rating_and_has_timestamp(self):
+        any_timestamp = datetime(2025, 12, 1, 12, 0)
+        log = create_mood_log(rating=-5, timestamp=any_timestamp, keywords=None, user_id=None)
+
+        # Low rating (-5), should be changed to 1.
+        self.assertEqual(log["rating"], 1)
+
+        # Timestamp should be exactly the one we passed and comes through unchanged.
+        self.assertIs(log["timestamp"], any_timestamp)
+        # Keyword and user_id also should be passed through as before (empty, None).
+        self.assertIsNone(log["keywords"])
+        self.assertIsNone(log["user_id"])
