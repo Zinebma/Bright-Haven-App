@@ -48,3 +48,21 @@ def fake_log_data():
             "user_id": 1,
         },
     ]
+
+
+# Below we are creating a test class called TestDataAnalysis
+class TestDataAnalysis(unittest.TestCase):
+
+    # Testing that create_mood_log sets timestamp when timestamp is missing and limits rating to 10 when the rating is accidentally above 10.
+    def test_create_mood_log_limits_high_rating_and_sets_timestamp(self):
+        log = create_mood_log(rating=28, keywords="test", user_id=89)
+
+        # Timestamp should be in datetime format; not a string or something else
+        self.assertIsInstance(log["timestamp"], datetime)
+
+        # Rating should be capped at 10; so the rating above which is 28, will be changed to 10.
+        self.assertEqual(log["rating"], 10)
+
+        # keywords and user_id should be passed through without being changed
+        self.assertEqual(log["keywords"], "test")
+        self.assertEqual(log["user_id"], 89)
