@@ -100,3 +100,12 @@ class TestDataAnalysis(unittest.TestCase):
         self.assertIn("period_start=2025-11-06", output)
         self.assertIn("average=6.50", output)
 
+# Testing that group_by_period rejects invalid period_type.
+# If someone calls group_by_period with a wrong period_type e.g. year instead of days/weeks/months, the function should raise a ValueError.
+# If no error happens; it means the test has failed and error handling is not working.
+# If error is raised; it means the test has passed and error handling is working.
+    def test_group_by_period_invalid_type(self):
+        logs = fake_log_data()
+        with self.assertRaises(ValueError):
+            group_by_period(logs, "year")
+            # Above is an invalid period_type; as we only have days, weeks and months period_types in our code.
