@@ -51,7 +51,7 @@ class MoodSummary:
     def __repr__(self):
         return (f"MoodSummary(period_start={self.period_start}, "
                 f"average={self.average:.2f}, count={self.count},"
-                f"minimum={self.minimum}, maximum={self.maximum})"
+                f"minimum={self.minimum}, maximum={self.maximum})")
                 
 # Below we are creating a function that accepts the mood rating (1-10) and which saves it with a timestamp.
 # It creates one "mood log" as a dictionary
@@ -211,7 +211,7 @@ def slice_logs_for_display(mood_logs, limit=None):
         if rating > 10:
             rating = 10
 
-        keywords = log.get["keywords"]
+        keywords = log.get("keywords")
 
         result.append({
             "timestamp": log["timestamp"],
