@@ -115,6 +115,7 @@ class TestDataAnalysis(unittest.TestCase):
 # Testing daily summaries: grouping by date and calculating stats
 # When we give summarise_daily_mood some fake logs across 3 days; it returns 3 daily summaries.
 # For the first day (with ratings 5 and 8), it correctly calculates count, min, max and average of ratings.
+# However, the test fails if any of the above are wrong
     def test_summarise_daily_mood(self):
         mood_logs = fake_log_data()
 
