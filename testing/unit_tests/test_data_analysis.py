@@ -132,3 +132,20 @@ class TestDataAnalysis(unittest.TestCase):
         self.assertEqual(first_day.minimum, 5)
         self.assertEqual(first_day.maximum, 8)
         self.assertEqual(first_day.average, (5 + 8) / 2)
+
+
+
+# Testing weekly and monthly summaries "return at least one MoodSummary" without crashing
+# Fails when either the list is empty, the first item is not a MoodSummary or Python throws an exception
+    def test_summarise_weekly_and_monthly(self):
+        mood_logs = fake_log_data()
+
+        weekly = summarise_weekly_mood(mood_logs)
+        monthly = summarise_monthly_mood(mood_logs)
+
+        # Checks that number of summaries equals or is greater than 1
+        self.assertGreaterEqual(len(weekly), 1)
+        self.assertGreaterEqual(len(monthly), 1)
+        # Checking the first item is a MoodSummary and not for example a dictionary or a string
+        self.assertIsInstance(weekly[0], MoodSummary)
+        self.assertIsInstance(monthly[0], MoodSummary)
