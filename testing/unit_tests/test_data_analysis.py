@@ -22,13 +22,13 @@ def fake_log_data():
     return [
         {
         "timestamp": datetime(2025, 8, 9, 9, 30),
-        "rating": 4,
+        "rating": 5,
         "keywords": "tired",
         "user_id": 1,
         },
 
         {
-        "timestamp": datetime(2025, 8, 12, 9, 0),
+        "timestamp": datetime(2025, 8, 9, 9, 0),
         "rating": 8,
         "keywords": "happy",
         "user_id": 1,
@@ -109,3 +109,25 @@ class TestDataAnalysis(unittest.TestCase):
         with self.assertRaises(ValueError):
             group_by_period(logs, "year")
             # Above is an invalid period_type; as we only have days, weeks and months period_types in our code.
+
+
+
+# Testing daily summaries: grouping by date and calculating stats
+# When we give summarise_daily_mood some fake logs across 3 days; it returns 3 daily summaries.
+# For the first day (with ratings 5 and 8), it correctly calculates count, min, max and average of ratings.
+    def test_summarise_daily_mood(self):
+        mood_logs = fake_log_data()
+
+        daily = summarise_daily_mood(mood_logs)
+
+        # We expect 3 different days in our fake data
+        self.assertEqual(len(daily), 3)
+        for item in daily:
+            self.assertIsInstance(item, MoodSummary)
+
+        # First day has ratings 5 and 8 → average 6.5, min 5, max 8, count 2
+        first_day = daily[0]
+        self.assertEqual(first_day.count, 2)
+        self.assertEqual(first_day.minimum, 5)
+        self.assertEqual(first_day.maximum, 8)
+        self.assertEqual(first_day.average, (5 + 8) / 2)
