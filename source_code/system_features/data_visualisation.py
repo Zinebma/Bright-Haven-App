@@ -85,7 +85,7 @@ class MoodVisualisation:
         plt.title("Last 7 Days", fontsize=20, pad=20)
         # Adding axes labels - using labelpad to move the axes labels further away from the grid lines
         plt.xlabel("Date", fontsize=15, labelpad=20)
-        plt.ylabel("Mood Rating (1-10)", fontsize=15,labelpad=20)
+        plt.ylabel("Average Mood Rating", fontsize=15,labelpad=20)
         # This creates the shaded colour below the line in the randomised colour and setting a transparency with alpha
         plt.fill_between(dates_to_plot, mood_to_plot,  color=fill_colour, alpha=0.3)
         # Setting a specific range to ensure each mood value (1-10) is represented on the graph + styling
@@ -119,7 +119,7 @@ class MoodVisualisation:
         plt.title("Last 30 Days", fontsize=20, pad=20)
         # Setting axes labels and styling
         plt.xlabel("Date", fontsize=15, labelpad=20)
-        plt.ylabel("Mood Rating", fontsize=15, labelpad=20)
+        plt.ylabel("Average Mood Rating", fontsize=15, labelpad=20)
         ax = plt.gca()
 
         # Date formatting and setting ticks and tick lines
@@ -183,9 +183,9 @@ class MoodVisualisation:
 
         # Sorting styling for ticks, labels, bar labels, and titles
         ax.tick_params(axis='both', which='major', length=7, width=1.5)
-        plt.title("Monthly Average Mood", fontsize=20, pad=20)
+        plt.title("Last 12 Months", fontsize=20, pad=20)
         plt.xlabel("Month", fontsize=20, labelpad=15)
-        plt.ylabel("Average Mood", fontsize=20, labelpad=15)
+        plt.ylabel("Average Mood Rating", fontsize=20, labelpad=15)
         plt.bar_label(bars, labels=[f"{v:.1f}" for v in mood_to_plot], padding=3, fontsize=10, weight='bold')
         plt.yticks(range(1,11,1))
         plt.show()
