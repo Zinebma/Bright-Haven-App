@@ -113,5 +113,11 @@ class TestMoodVisualisation(unittest.TestCase):
                                         datetime(2025, 11, 4),
                                         datetime(2024,11,1)], [1,2,3])
 
+    def test_future_dates_(self):
+        graph = MoodVisualisation()
+        with self.assertRaises(ValueError):
+            graph.last_seven_days([datetime(2025, 12, 10),
+                                   datetime(2025,12,11)], [1,2])
+
 if __name__ == "__main__":
     unittest.main()
