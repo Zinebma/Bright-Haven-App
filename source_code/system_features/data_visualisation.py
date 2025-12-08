@@ -54,7 +54,7 @@ class MoodVisualisation:
         correct_dates.sort(key=lambda x: x[0])
         # Raising an error if there are no dates within the last seven days
         if not correct_dates:
-            raise ValueError("No data available in the last 7 days.")
+            raise ValueError("Sorry - no data available in the last 7 days.")
 
         # Splits the pairing back into 2 lists (dates and mood values) ready for plotting
         dates_to_plot, mood_to_plot = zip(*correct_dates)
@@ -153,15 +153,23 @@ class MoodVisualisation:
 
         dates_to_plot, mood_to_plot = zip(*correct_dates)
 
+        # Cataloguing month/year combinations that have been seen
         months_seen = set(date.strftime("%Y-%m") for date in dates_to_plot)
 
+        # If the months seen length doesn't match the plotting dates length, there must be a duplicate combination
+        # Raises an error of duplicate months - these cannot be plotted
         if len(months_seen) != len(dates_to_plot):
             raise ValueError("Sorry - duplicate entries were detected.")
 
-        light_colour, base_colour = random.choice(self.bar_colour_pairs)
+        # Formatting the dates nicely for this particular graph
         month_year = [date.strftime("%b %Y") for date in dates_to_plot]
+
+        # Randomising the colour pairs and creating a gradient/heat map
+        light_colour, base_colour = random.choice(self.bar_colour_pairs)
         colour_heat_map = mcolors.LinearSegmentedColormap.from_list("muted_shade", [light_colour, base_colour])
         colours = [colour_heat_map(mood / 10) for mood in mood_to_plot]
+
+        # Plotting the graph
         plt.figure(figsize=self.fig_size)
         bars = plt.bar(month_year, mood_to_plot, color=colours)
 
@@ -172,32 +180,39 @@ class MoodVisualisation:
         # Setting the colour specifically otherwise axes colour is overwritten by the global styling
         ax.spines['left'].set_color('black')
         ax.spines['bottom'].set_color('black')
+
+        # Sorting styling for ticks, labels, bar labels, and titles
         ax.tick_params(axis='both', which='major', length=7, width=1.5)
         plt.title("Monthly Average Mood", fontsize=20, pad=20)
         plt.xlabel("Month", fontsize=20, labelpad=15)
         plt.ylabel("Average Mood", fontsize=20, labelpad=15)
         plt.bar_label(bars, labels=[f"{v:.1f}" for v in mood_to_plot], padding=3, fontsize=10, weight='bold')
-        plt.yticks(range(1,11,1))  # mood scale from 0 to 10
+        plt.yticks(range(1,11,1))
         plt.show()
 
     def plotting_validation(self, dates, mood_values):
+        # If there is no data passed in either input, raise an error
         if not dates or not mood_values:
             raise ValueError("Sorry - no data is available for plotting.")
 
+        # If the there are more dates or moods entered than the other, raise an error
         if len(dates) != len(mood_values):
             raise ValueError("Sorry - number of dates and number of mood values do not match.")
 
+        # All dates must be passed in as datetime, not strings, so a type error is raised if any are not
         for date in dates:
             if not isinstance(date, datetime):
-                raise TypeError(f"All dates must be datetime objects.")
+                raise TypeError("Sorry - all dates must be datetime objects.")
 
+        # Calculating today's date and if any dates provided are ahead of this, an error is raised
         today = datetime.today()
         if any(date > today for date in dates):
             raise ValueError("Dates cannot be in the future.")
 
+        # Checking that all mood inputs are either integers or floats
         for mood in mood_values:
             if not isinstance(mood, (int, float)):
                 raise ValueError(f"All mood values must numeric.")
-
+        # Checking the mood inputs are within the correct range
             if not (1 <= mood <= 10):
                 raise ValueError("Mood value out of range (1–10).")
