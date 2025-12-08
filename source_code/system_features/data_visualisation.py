@@ -124,7 +124,7 @@ class MoodVisualisation:
 
         # Date formatting and setting ticks and tick lines
         ax.xaxis.set_major_formatter(mdates.DateFormatter('%d/%m/%Y'))
-        plt.xticks(dates_to_plot)
+        plt.xticks(dates_to_plot, rotation=45)
         ax.tick_params(axis='both', which='major', length=7, width=1.5)
         # Using 'spines' to set clear axes lines for the x and y
         ax.spines['left'].set_linewidth(1.5)
@@ -165,9 +165,17 @@ class MoodVisualisation:
         plt.figure(figsize=self.fig_size)
         bars = plt.bar(month_year, mood_to_plot, color=colours)
 
+        ax = plt.gca()
+        # Using 'spines' to set clear axes lines for the x and y
+        ax.spines['left'].set_linewidth(1.5)
+        ax.spines['bottom'].set_linewidth(1.5)
+        # Setting the colour specifically otherwise axes colour is overwritten by the global styling
+        ax.spines['left'].set_color('black')
+        ax.spines['bottom'].set_color('black')
+        ax.tick_params(axis='both', which='major', length=7, width=1.5)
         plt.title("Monthly Average Mood", fontsize=20, pad=20)
-        plt.xlabel("Month", fontsize=20)
-        plt.ylabel("Average Mood")
+        plt.xlabel("Month", fontsize=20, labelpad=15)
+        plt.ylabel("Average Mood", fontsize=20, labelpad=15)
         plt.bar_label(bars, labels=[f"{v:.1f}" for v in mood_to_plot], padding=3, fontsize=10, weight='bold')
         plt.yticks(range(1,11,1))  # mood scale from 0 to 10
         plt.show()
@@ -178,6 +186,7 @@ class MoodVisualisation:
 
         if len(dates) != len(mood_values):
             raise ValueError("Sorry - number of dates and number of mood values do not match.")
+
         for date in dates:
             if not isinstance(date, datetime):
                 raise TypeError(f"All dates must be datetime objects.")
