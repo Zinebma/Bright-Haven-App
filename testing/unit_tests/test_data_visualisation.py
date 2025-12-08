@@ -1,5 +1,5 @@
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta
 from system_features.data_visualisation import MoodVisualisation
 
 class TestMoodVisualisation(unittest.TestCase):
@@ -43,35 +43,39 @@ class TestMoodVisualisation(unittest.TestCase):
             graph.plotting_validation([datetime(2025, 11, 5),
                                        datetime(2025, 12, 1)], [1, 3, 4, 5])
 
+    # Testing entering a string integer for mood
     def test_string_integer_mood(self):
         graph = MoodVisualisation()
         with self.assertRaises(ValueError):
             graph.plotting_validation([datetime(2025, 11, 5),
                                        datetime(2025, 12, 1)], ["1", "2"])
-
+    # Testing entering a string float for mood
     def test_string_float_mood(self):
         graph = MoodVisualisation()
         with self.assertRaises(ValueError):
             graph.plotting_validation([datetime(2025, 11, 5),
                                        datetime(2025, 12, 1)], ["0.1", "2.5"])
 
+    # Testing entering a completely non-numeric string for mood
     def test_string_nonnumeric_mood(self):
         graph = MoodVisualisation()
         with self.assertRaises(ValueError):
             graph.plotting_validation([datetime(2025, 11, 5),
                                        datetime(2025, 12, 1)], ["happy", "sad"])
 
+    # Testing entering a string for a date (instead of datetime)
     def test_string_dates(self):
         graph = MoodVisualisation()
         with self.assertRaises(TypeError):
             graph.plotting_validation(["2025-01-01", "01-02-2025"], [1,2])
 
-    def test_mood_upper_out_of_range(self):
+    # Testing edge cases of mood limits
+    def test_mood_upper_edge_out_of_range(self):
         graph = MoodVisualisation()
         with self.assertRaises(ValueError):
             graph.plotting_validation([datetime(2025, 11, 5)], [11])
 
-    def test_mood_lower_out_of_range(self):
+    def test_mood_lower_edge_out_of_range(self):
         graph = MoodVisualisation()
         with self.assertRaises(ValueError):
             graph.plotting_validation([datetime(2025, 11, 5)], [0])
@@ -90,15 +94,24 @@ class TestMoodVisualisation(unittest.TestCase):
 
     def test_no_data_in_last_7_days_edge_case(self):
         graph = MoodVisualisation()
+        # We are including today's date in the 7 days, so this is out of bounds technically
+        seven_days_ago = datetime.now() - timedelta(days=7)
+        print(seven_days_ago)
         with self.assertRaises(ValueError):
-            graph.last_seven_days([datetime(2025, 11, 29)],[1])
+            graph.last_seven_days([seven_days_ago],[1])
 
-    def test_no_data_in_last_30_days(self):
+    def test_no_data_in_last_30_days_edge_case(self):
+        graph = MoodVisualisation()
+        thirty_days_ago = datetime.now() - timedelta(days=30)
+        with self.assertRaises(ValueError):
+            graph.last_thirty_days([thirty_days_ago],[3])
+
+    def test_duplicate_dates(self):
         graph = MoodVisualisation()
         with self.assertRaises(ValueError):
-            graph.last_thirty_days([datetime(2025, 11, 6)],[3])
-
-
+            graph.plot_monthly_average([datetime(2025, 11, 5),
+                                        datetime(2025, 11, 4),
+                                        datetime(2024,11,1)], [1,2,3])
 
 if __name__ == "__main__":
     unittest.main()
