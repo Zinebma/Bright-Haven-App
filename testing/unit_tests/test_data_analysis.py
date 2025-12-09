@@ -217,15 +217,45 @@ class TestDataAnalysis(unittest.TestCase):
             {"timestamp": datetime(2025, 8, 14, 16, 0), "rating": 2, "keywords": "sad", "user_id": 1},
         ]
 
-        history = slice_logs_for_display(mood_logs, limit=2)
+        mood_history = slice_logs_for_display(mood_logs, limit=2)
 
         # Only 2 items returned
-        self.assertEqual(len(history), 2)
+        self.assertEqual(len(mood_history), 2)
 
         # First item should be the newest timestamp (2025-8-14 16:00)
-        self.assertEqual(history[0]["timestamp"], datetime(2025, 8, 14, 16, 0))
+        self.assertEqual(mood_history[0]["timestamp"], datetime(2025, 8, 14, 16, 0))
 
         # Ratings should be between 1 and 10
         for row in history:
             self.assertGreaterEqual(row["rating"], 1)
             self.assertLessEqual(row["rating"], 10)
+
+
+
+# Testing that slice_logs_for_display handles missing keywords using .get
+# Even if the original log had no "keywords" fields; the output row should still always have "keywords" in it with values None.
+# It makes all output rows have the same shape
+# So the rest of the program e.g. view screen; can safely do row ["keywords"] without crashing
+# Test passes if slice_logs_for_display runs without crashing with no input keywords, mood_history has exactly one item, the first item has a "keywords" key and the field says None.
+# It fails if any of the above is different/wrong
+    def test_slice_logs_for_display_missing_keywords(self):
+        mood_logs = [
+            {
+                "timestamp": datetime(2025, 7, 17, 15, 0),
+                "rating": 5,
+                # no "keywords" here on purpose
+                "user_id": 1,
+            }
+        ]
+
+        mood_history = slice_logs_for_display(mood_logs, limit=1)
+
+        # Number of items the function returns
+        self.assertEqual(len(mood_history), 1)
+
+        # Getting the first log in the returned list
+        row = mood_history[0]
+
+        # Making sure the "keywords" key, exists; that the dictionary has a field called "keywords"
+        self.assertIn("keywords", row)
+        self.assertIsNone(row["keywords"])
