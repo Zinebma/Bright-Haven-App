@@ -259,3 +259,9 @@ class TestDataAnalysis(unittest.TestCase):
         # Making sure the "keywords" key, exists; that the dictionary has a field called "keywords"
         self.assertIn("keywords", row)
         self.assertIsNone(row["keywords"])
+
+
+
+
+if __name__ == "__main__":
+    unittest.main()
