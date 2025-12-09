@@ -149,3 +149,19 @@ class TestDataAnalysis(unittest.TestCase):
         # Checking the first item is a MoodSummary and not for example a dictionary or a string
         self.assertIsInstance(weekly[0], MoodSummary)
         self.assertIsInstance(monthly[0], MoodSummary)
+
+
+
+# Testing that code does not crash when there are no mood logs
+# Test passes if given no logs; all three functions return [] and does not crash
+# Fails when any of the three returns something else e.g. None or something or raises an error
+    def test_summaries_empty_input(self):
+        empty = []
+
+        daily = summarise_daily_mood(empty)
+        weekly = summarise_weekly_mood(empty)
+        monthly = summarise_monthly_mood(empty)
+
+        self.assertEqual(daily, [])
+        self.assertEqual(weekly, [])
+        self.assertEqual(monthly, [])
