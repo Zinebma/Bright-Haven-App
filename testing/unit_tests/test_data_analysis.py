@@ -200,3 +200,32 @@ class TestDataAnalysis(unittest.TestCase):
         # Checks that dates and averages are empty lists
         self.assertEqual(dates, [])
         self.assertEqual(averages, [])
+
+
+
+    # Testing slice_logs_for_display: sorts newest dates first and uses the limit correctly
+    # Test passes if slice_logs_for_display runs without crashing
+    # and return a list that has exactly 2 items (limit=2), is sorted so that the first item is the newest
+    # and all ratings are between 1 and 10
+    # Test fails if any of the above is wrong
+    def test_slice_logs_for_display_sort_and_limit(self):
+
+        #fake list og mood logs that are not in the order of newest first (newest is the last)
+        mood_logs = [
+            {"timestamp": datetime(2025, 8, 9, 9, 30), "rating": 5, "keywords": "tired", "user_id": 1},
+            {"timestamp": datetime(2025, 8, 9, 9, 0), "rating": 8, "keywords": "happy", "user_id": 1},
+            {"timestamp": datetime(2025, 8, 14, 16, 0), "rating": 2, "keywords": "sad", "user_id": 1},
+        ]
+
+        history = slice_logs_for_display(mood_logs, limit=2)
+
+        # Only 2 items returned
+        self.assertEqual(len(history), 2)
+
+        # First item should be the newest timestamp (2025-8-14 16:00)
+        self.assertEqual(history[0]["timestamp"], datetime(2025, 8, 14, 16, 0))
+
+        # Ratings should be between 1 and 10
+        for row in history:
+            self.assertGreaterEqual(row["rating"], 1)
+            self.assertLessEqual(row["rating"], 10)
