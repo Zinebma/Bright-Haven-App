@@ -226,7 +226,7 @@ class TestDataAnalysis(unittest.TestCase):
         self.assertEqual(mood_history[0]["timestamp"], datetime(2025, 8, 14, 16, 0))
 
         # Ratings should be between 1 and 10
-        for row in history:
+        for row in mood_history:
             self.assertGreaterEqual(row["rating"], 1)
             self.assertLessEqual(row["rating"], 10)
 
