@@ -154,7 +154,7 @@ class TestDataAnalysis(unittest.TestCase):
 
 # Testing that code does not crash when there are no mood logs
 # Test passes if given no logs; all three functions return [] and does not crash
-# Fails when any of the three returns something else e.g. None or something or raises an error
+# Fails when any of the three returns something else or raises an error
     def test_summaries_empty_input(self):
         empty = []
 
@@ -165,3 +165,26 @@ class TestDataAnalysis(unittest.TestCase):
         self.assertEqual(daily, [])
         self.assertEqual(weekly, [])
         self.assertEqual(monthly, [])
+
+
+
+# Testing that build_time_series matches the MoodSummary objects.
+# Passes when build_time_series returns two lists; dates and averages
+# and both lists are the same length.
+# Passes if all the dates and averages line up perfectly with the summaries; otherwise test fails.
+    def test_build_time_series_matches_summaries(self):
+        mood_logs = fake_log_data()
+        daily = summarise_daily_mood(mood_logs)
+
+        dates, averages = build_time_series(daily)
+
+
+        # The number of dates and averages should be the number of summaries, otherwise test fails
+        self.assertEqual(len(dates), len(daily))
+        self.assertEqual(len(averages), len(daily))
+
+        # Each position should match the summary
+        # The date/average at position i, must be exactly the same as the date/average in the summary at position i.
+        for i, summary in enumerate(daily):
+            self.assertEqual(dates[i], summary.period_start)
+            self.assertEqual(averages[i], summary.average)
