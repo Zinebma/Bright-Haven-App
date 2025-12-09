@@ -188,3 +188,15 @@ class TestDataAnalysis(unittest.TestCase):
         for i, summary in enumerate(daily):
             self.assertEqual(dates[i], summary.period_start)
             self.assertEqual(averages[i], summary.average)
+
+
+
+# Testing that build_time_series works with empty list (no summaries)
+# Test passes if build_tim_series runs without crashing and dates/averages are returned as empty.
+# Test fails if an error raises or dates/averages are returned anything other than empty.
+    def test_build_time_series_empty(self):
+        dates, averages = build_time_series([])
+
+        # Checks that dates and averages are empty lists
+        self.assertEqual(dates, [])
+        self.assertEqual(averages, [])
