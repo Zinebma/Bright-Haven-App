@@ -1,7 +1,7 @@
 from datetime import datetime
 from system_features.data_visualisation import MoodVisualisation
 
-# # Testing the monthly graph with a larger set of dates than necessary
+# Testing the monthly graph with a larger set of dates than necessary
 # monthly_dates = [
 #     datetime(2025, 12, 4),
 #     datetime(2025, 11, 30),
@@ -104,25 +104,25 @@ from system_features.data_visualisation import MoodVisualisation
 # graph.last_thirty_days(last_30_dates, last_30_moods)
 
 # Testing what the 30 days graph looks like with only a few data points
-few_last_30_days_dates = [
-    datetime(2025, 12, 8),
-    datetime(2025, 11, 30),
-    datetime(2025, 12, 1),
-]
-
-few_last_30_days_moods = [1,2,3]
-
-graph = MoodVisualisation()
-graph.last_thirty_days(few_last_30_days_dates,few_last_30_days_moods)
-
-# Testing what the 7 days graph looks like with only a few data points
-few_last_7_days_dates = [
-    datetime(2025, 12, 8),
-    datetime(2025, 11, 2),
-    datetime(2025, 12, 4),
-]
-
-few_last_7_days_moods = [1,2,3]
-
-graph = MoodVisualisation()
-graph.last_seven_days(few_last_7_days_dates,few_last_7_days_moods)
+# few_last_30_days_dates = [
+#     datetime(2025, 12, 8),
+#     datetime(2025, 11, 30),
+#     datetime(2025, 12, 1),
+# ]
+#
+# few_last_30_days_moods = [1,2,3]
+#
+# graph = MoodVisualisation()
+# graph.last_thirty_days(few_last_30_days_dates,few_last_30_days_moods)
+#
+# # Testing what the 7 days graph looks like with only a few data points
+# few_last_7_days_dates = [
+#     datetime(2025, 12, 8),
+#     datetime(2025, 11, 2),
+#     datetime(2025, 12, 4),
+# ]
+#
+# few_last_7_days_moods = [1,2,3]
+#
+# graph = MoodVisualisation()
+# graph.last_seven_days(few_last_7_days_dates,few_last_7_days_moods)
