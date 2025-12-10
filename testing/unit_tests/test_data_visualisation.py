@@ -100,6 +100,13 @@ class TestMoodVisualisation(unittest.TestCase):
         with self.assertRaises(ValueError):
             graph.last_seven_days([seven_days_ago],[1])
 
+    def test_no_data_in_last_30_days(self):
+        graph = MoodVisualisation()
+        with self.assertRaises(ValueError):
+            graph.last_thirty_days([datetime(2024, 11, 5),
+                                   datetime(2024, 11, 4),datetime(2024, 11, 3) ],
+                                  [1,2,3])
+
     def test_no_data_in_last_30_days_edge_case(self):
         graph = MoodVisualisation()
         thirty_days_ago = datetime.now() - timedelta(days=30)
