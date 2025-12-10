@@ -1,0 +1,39 @@
+CREATE DATABASE IF NOT EXISTS Bright_Haven;
+
+USE Bright_Haven;
+
+CREATE TABLE IF NOT EXISTS users (
+user_id INT PRIMARY KEY AUTO_INCREMENT,
+username VARCHAR(100) NOT NULL,
+password_hash VARCHAR (100) NOT NULL,
+created_at TIMESTAMP DEFAULT current_timestamp
+);
+
+CREATE TABLE IF NOT EXISTS mood_logs (
+log_id INT PRIMARY KEY AUTO_INCREMENT,
+user_id INT NOT NULL,
+rating INT NOT NULL,
+keywords VARCHAR(100),
+timestamp DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS diary_entries (
+entry_id INT PRIMARY KEY AUTO_INCREMENT,
+user_id INT NOT NULL,
+text TEXT,
+timestamp DATETIME NOT NULL,
+FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS activity_recommender (
+activity_id INT PRIMARY KEY AUTO_INCREMENT,
+user_id INT NOT NULL,
+activity TEXT,
+timestamp DATETIME NOT NULL,
+FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+
+
+
