@@ -1,6 +1,9 @@
 from datetime import date
 from system_features.data_visualisation import MoodVisualisation
 
+# This file is being used to test the visuals of graphs plotted
+# It is created with the intention of at least some correct data being used, to view the graphs and how the styling looks
+
 # Testing the monthly graph with a larger set of dates than necessary
 # monthly_dates = [
 #     date(2025, 12, 4),
