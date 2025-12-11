@@ -26,7 +26,7 @@ class TestMoodVisualisation(unittest.TestCase):
         with self.assertRaises(ValueError):
             graph.plotting_validation([date(2025, 11, 5)],[])
 
-    # Testing a length mismatch when the dates input is longer
+    # Testing a length mismatch when the dates input is longer than mood value list
     def test_length_mismatch_longer_dates(self):
         graph = MoodVisualisation()
         with self.assertRaises(ValueError):
@@ -36,7 +36,7 @@ class TestMoodVisualisation(unittest.TestCase):
                                        date(2025, 12, 3),
                                        date(2025, 11, 4)],[1,3,4,5])
 
-    # Testing a length mismatch when the dates input is longer
+    # Testing a length mismatch when the mood values input is longer than dates
     def test_length_mismatch_longer_moods(self):
         graph = MoodVisualisation()
         with self.assertRaises(ValueError):
@@ -75,7 +75,7 @@ class TestMoodVisualisation(unittest.TestCase):
         with self.assertRaises(TypeError):
             graph.plotting_validation([datetime(2025,4,1)], [1])
 
-    # Testing edge cases of mood limits
+    # Testing edge cases of mood limits 1-10
     def test_mood_upper_edge_out_of_range(self):
         graph = MoodVisualisation()
         with self.assertRaises(ValueError):
@@ -86,11 +86,13 @@ class TestMoodVisualisation(unittest.TestCase):
         with self.assertRaises(ValueError):
             graph.plotting_validation([date(2025, 11, 5)], [0])
 
+    # Testing a negative mood value input
     def test_mood_negative_out_of_range(self):
         graph = MoodVisualisation()
         with self.assertRaises(ValueError):
             graph.plotting_validation([date(2025, 11, 5)], [-1])
 
+    # Testing no data in last 7 days, so nothing available to plot
     def test_no_data_in_last_7_days(self):
         graph = MoodVisualisation()
         with self.assertRaises(ValueError):
@@ -98,14 +100,15 @@ class TestMoodVisualisation(unittest.TestCase):
                                    date(2025, 11, 4),date(2025, 11, 3) ],
                                   [1,2,3])
 
+    # Calculating the first date that would be out of bounds and testing this
     def test_no_data_in_last_7_days_edge_case(self):
         graph = MoodVisualisation()
-        # Calculating the first date that would be out of bounds
         seven_days_ago = date.today() - timedelta(days=8)
         print(seven_days_ago)
         with self.assertRaises(ValueError):
             graph.last_seven_days([seven_days_ago],[1])
 
+    # Testing no data in last 30 days, so nothing available to plot
     def test_no_data_in_last_30_days(self):
         graph = MoodVisualisation()
         with self.assertRaises(ValueError):
@@ -113,6 +116,7 @@ class TestMoodVisualisation(unittest.TestCase):
                                    date(2024, 11, 4),date(2024, 11, 3)],
                                   [1,2,3])
 
+    # Calculating the first date that would be out of bounds and testing this
     def test_no_data_in_last_30_days_edge_case(self):
         graph = MoodVisualisation()
         # Calculating the first date that would be out of bounds
@@ -120,6 +124,7 @@ class TestMoodVisualisation(unittest.TestCase):
         with self.assertRaises(ValueError):
             graph.last_thirty_days([thirty_days_ago],[3])
 
+    # Testing duplicate months in plotting months function, as overlapping bars should not be allowed
     def test_duplicate_dates(self):
         graph = MoodVisualisation()
         with self.assertRaises(ValueError):
@@ -127,10 +132,11 @@ class TestMoodVisualisation(unittest.TestCase):
                                         date(2025, 11, 4),
                                         date(2024,11,1)], [1,2,3])
 
+    # Using a date very far in the future to test not allowed future dates in plotting
     def test_future_dates_(self):
         graph = MoodVisualisation()
         with self.assertRaises(ValueError):
-            graph.last_seven_days([date(2025, 12, 10),
+            graph.plotting_validation([date(2025, 12, 10),
                                    date(2027,12,12)], [1,2])
 
 if __name__ == "__main__":
