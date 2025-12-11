@@ -46,7 +46,7 @@ class MoodVisualisation:
         # This randomises the colouring pair for the graph each time the method is run
         line_colour, fill_colour = random.choice(self.colour_pairs)
 
-        # Using datetime to calculate seven days ago
+        # Using datetime date to calculate seven days ago
         seven_days_ago = date.today() - timedelta(days=7)
 
         # 'Keeping' dates that are within that last seven days and sorting them
@@ -201,7 +201,7 @@ class MoodVisualisation:
         if len(dates) != len(mood_values):
             raise ValueError("Sorry - number of dates and number of mood values do not match.")
 
-        # All dates must be passed in as datetime, not strings, so a type error is raised if any are not
+        # All dates must be passed in as date, not strings, so a type error is raised if any are not
         for d in dates:
             if not isinstance(d, date):
                 raise TypeError("Sorry - all dates must be datetime or date objects.")
