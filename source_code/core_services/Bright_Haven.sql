@@ -30,10 +30,12 @@ CREATE TABLE IF NOT EXISTS activity_recommender (
 activity_id INT PRIMARY KEY AUTO_INCREMENT,
 user_id INT NOT NULL,
 activity_type VARCHAR (100),
+activity VARCHAR (100),
 favourite BOOLEAN DEFAULT FALSE,
 timestamp DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
+
 
 
 
