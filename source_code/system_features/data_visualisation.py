@@ -3,7 +3,7 @@ from matplotlib import pyplot as plt, dates as mdates, colors as mcolors
 
 # Importing random and datetime (both Python native) for colour randomisation and date manipulation
 import random
-from datetime import datetime, timedelta
+from datetime import timedelta, date
 
 # Using matplotlib to set some global styles: grid style, general sizing, font, and font weight
 plt.style.use('seaborn-v0_8-whitegrid')
@@ -47,7 +47,8 @@ class MoodVisualisation:
         line_colour, fill_colour = random.choice(self.colour_pairs)
 
         # Using datetime to calculate seven days ago
-        seven_days_ago = datetime.today() - timedelta(days=7)
+        seven_days_ago = date.today() - timedelta(days=7)
+
         # 'Keeping' dates that are within that last seven days and sorting them
         # Zip is pairing the dates and moods together for this step
         correct_dates = [(d, m) for d, m in zip(dates, mood_values) if d >= seven_days_ago]
@@ -102,7 +103,8 @@ class MoodVisualisation:
         line_colour, fill_colour = random.choice(self.colour_pairs)
         # Using the same method as before to ensure all dates in the dates_to_plot list are within the last 30 days
         # and sorting them, raising a value if there are none in that time frame
-        thirty_days_ago = datetime.today() - timedelta(days=30)
+
+        thirty_days_ago = date.today() - timedelta(days=30)
         correct_dates = [(d, m) for d, m in zip(dates, mood_values) if d >= thirty_days_ago]
         correct_dates.sort(key=lambda x: x[0])
         if not correct_dates:
@@ -145,7 +147,7 @@ class MoodVisualisation:
         self.plotting_validation(dates, mood_values)
 
         # This is only 'keeping' dates within the last year
-        one_year_ago = datetime.today() - timedelta(days=365)
+        one_year_ago = date.today() - timedelta(days=365)
         correct_dates = [(d, m) for d, m in zip(dates, mood_values) if d >= one_year_ago]
         correct_dates.sort(key=lambda x: x[0])
         if not correct_dates:
@@ -154,7 +156,7 @@ class MoodVisualisation:
         dates_to_plot, mood_to_plot = zip(*correct_dates)
 
         # Cataloguing month/year combinations that have been seen
-        months_seen = set(date.strftime("%Y-%m") for date in dates_to_plot)
+        months_seen = set(d.strftime("%Y-%m") for d in dates_to_plot)
 
         # If the months seen length doesn't match the plotting dates length, there must be a duplicate combination
         # Raises an error of duplicate months - these cannot be plotted
@@ -162,7 +164,7 @@ class MoodVisualisation:
             raise ValueError("Sorry - duplicate entries were detected.")
 
         # Formatting the dates nicely for this particular graph
-        month_year = [date.strftime("%b %Y") for date in dates_to_plot]
+        month_year = [d.strftime("%b %Y") for d in dates_to_plot]
 
         # Randomising the colour pairs and creating a gradient/heat map
         light_colour, base_colour = random.choice(self.bar_colour_pairs)
@@ -200,13 +202,13 @@ class MoodVisualisation:
             raise ValueError("Sorry - number of dates and number of mood values do not match.")
 
         # All dates must be passed in as datetime, not strings, so a type error is raised if any are not
-        for date in dates:
-            if not isinstance(date, datetime):
-                raise TypeError("Sorry - all dates must be datetime objects.")
+        for d in dates:
+            if not isinstance(d, date):
+                raise TypeError("Sorry - all dates must be datetime or date objects.")
 
         # Calculating today's date and if any dates provided are ahead of this, an error is raised
-        today = datetime.today()
-        if any(date > today for date in dates):
+        today = date.today()
+        if any(d > today for d in dates):
             raise ValueError("Dates cannot be in the future.")
 
         # Checking that all mood inputs are either integers or floats
