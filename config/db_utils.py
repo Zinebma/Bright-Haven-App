@@ -87,7 +87,7 @@ def save_activity (activity_id, user_id, activity_type, favourite=False):
     conn = _connect_to_db()
     cursor = conn.cursor()
 
-    cursor.execute("INSERT INTO activity_recommender (activity_id, user_id, activity_type, favourite) VALUES (%s, %s, %s, %s)", (activity_id, user_id, activity_type, favourite))
+    cursor.execute("INSERT INTO activity_recommender (activity_id, user_id, activity_type, activity, favourite) VALUES (%s, %s, %s, %s, %s)", (activity_id, user_id, activity_type, favourite))
 
     conn.commit()
     cursor.close()
@@ -99,7 +99,7 @@ def get_user_activities(activity_id):
     conn = _connect_to_db()
     cursor = conn.cursor()
 
-    cursor.execute("SELECT activity_id, activity_type, timestamp FROM activity_recommender WHERE activity_id = %s ORDER BY timestamp DESC", (activity_id,))
+    cursor.execute("SELECT activity_id, activity_type, activity, timestamp FROM activity_recommender WHERE activity_id = %s ORDER BY timestamp DESC", (activity_id,))
     rows = cursor.fetchall()
     cursor.close()
     conn.close()
@@ -110,7 +110,7 @@ def get_favourite_activities(activity_id):
     conn = _connect_to_db()
     cursor = conn.cursor()
 
-    cursor.execute("SELECT activity_id, activity_type, favourite, timestamp FROM activity_recommender WHERE activity_id = %s AND favourite = TRUE ORDER BY timestamp DESC", (activity_id,))
+    cursor.execute("SELECT activity_id, activity_type, activity, favourite, timestamp FROM activity_recommender WHERE activity_id = %s AND favourite = TRUE ORDER BY timestamp DESC", (activity_id,))
     rows = cursor.fetchall()
     cursor.close()
     conn.close()
