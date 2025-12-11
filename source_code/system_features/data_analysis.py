@@ -38,6 +38,9 @@
 from collections import defaultdict   # Importing required libraries
 from datetime import datetime, date
 
+from ..core_services.db_connector import BrightHavenDB
+from ..core_services.tuple_to_dict_converter import tuples_to_dict
+
 class MoodSummary:
     def __init__(self, period_start, average, count, minimum, maximum):
         self.period_start = period_start
@@ -220,4 +223,45 @@ def slice_logs_for_display(mood_logs, limit=None):
         })
 
     return result
+
+
+
+# Below is a helper that gets a user's mood rows from the database as tuples; convert them into dictionaries; runs data analysis functions and returns everything in one big dictionary.
+
+def run_data_analysis(user_id: int):
+    db = BrightHavenDB()
+
+    query = """
+        SELECT timestamp, mood_rating, keywords, user_id
+        FROM mood_logs
+        WHERE user_id = %s
+    """
+
+    # Getting rows from Database as tuples
+    rows = db.get_all_logs(query, (user_id,))
+
+    # Converting tuples to dictionaries (the helper)
+    mood_logs = tuples_to_dict(rows)
+
+    # Using data analysis functions
+    daily_summaries = summarise_daily_mood(mood_logs)
+    weekly_summaries = summarise_weekly_mood(mood_logs)
+    monthly_summaries = summarise_monthly_mood(mood_logs)
+
+    # Building time series for graphs
+    graph_dates, graph_averages = build_time_series(daily_summaries)
+
+
+    # Get view history logs for display
+    history_rows = slice_logs_for_display(mood_logs)
+
+    return {
+        "daily": daily_summaries,
+        "weekly": weekly_summaries,
+        "monthly": monthly_summaries,
+        "graph_dates": graph_dates,
+        "graph_averages": graph_averages,
+        "history": history_rows,
+    }
+
 
