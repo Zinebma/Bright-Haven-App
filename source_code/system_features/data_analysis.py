@@ -1,8 +1,9 @@
 
-# Mood tracking and Data Analysis- By Person 3- Sadegheh
+# Data Analysis- By Person 3- Sadegheh
 
-# This code does not talk to the database
-# It expects a list of "mood logs" from the database that look like this:
+# This Python file has two parts:
+# Part 1- "Plain Analysis Functions" (they do not talk to the database)
+# They work with a list of dictionaries (mood logs), in the format below:
 
 """
      {
@@ -12,16 +13,25 @@
         "user_id": 1
      }
 """
+# These plain functions calculate daily, weekly and monthly summaries;
+# as well as time series data for graphs
+# and a cleaned and sorted list for the "view mood history" screen
+
+# Part 2- "Integration Helper" (it talks to the database)
+# The helper "run_data_analysis(user_id)", functions as stated below:
+# It fetches rows from the mood_logs table via BrightHavenDB class in diary_utils.py
+# It then calls the plain analysis functions
+# and returns all results in one big dictionary for the UI
 
 
-# Next steps:
-# Creates "mood log" records
-# Calculates averages; daily, weekly and monthly
-# Prepares data for graphs
-# Prepares data for the view logs (view mood history) screen
+from collections import defaultdict   # Importing required libraries
+from datetime import datetime, date
+
+from source_code.core_services.diary_utils import BrightHavenDB
+from source_code.core_services.tuple_to_dict_converter import tuples_to_dict
 
 
-# Creating a class called "MoodSummary" which stores mood information for "one time period"; a day, a week or a month
+# Below we are creating a class called "MoodSummary" which stores mood information for "one time period"; a day, a week or a month
 
 # Period start: starting date for the period
 # for days: the day's date e.g. 2025-08-09
@@ -35,11 +45,7 @@
 
 # We use this so the rest of the program can easily access: "for this day/week/month; what was the average mood, min, max etc.?"
 
-from collections import defaultdict   # Importing required libraries
-from datetime import datetime, date
 
-from source_code.core_services.diary_utils import BrightHavenDB
-from source_code.core_services.tuple_to_dict_converter import tuples_to_dict
 
 class MoodSummary:
     def __init__(self, period_start, average, count, minimum, maximum):

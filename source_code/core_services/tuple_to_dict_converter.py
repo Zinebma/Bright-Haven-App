@@ -1,4 +1,5 @@
-# Below is a helper function that changes data from tuples to dictionaries, before data_analysis.py is called
+# Below is a helper function that changes database rows from tuples into dictionaries
+# It runs before the data_analysis functions use the data
 
 def tuples_to_dict(rows):
     mood_logs = []
