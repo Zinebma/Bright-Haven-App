@@ -1,13 +1,24 @@
 import tkinter as tk
+# import the elements
+from source_code.system_features.data_analysis import run_data_analysis
+from source_code.system_features.data_visualisation import MoodVisualisation
+from source_code.features.activity_recommender import ActivityRecommender
 
 class WellnessUI(tk.Tk):
     def __init__(self):
         super().__init__()
+
+        self.current_user_id = None  # Will be set by login logic
+        # For quick local testing (no login yet):
+        self.current_user_id = 1
+
+        self.recommender = ActivityRecommender()
         self.title("Mind Haven")
         self.geometry("1000x800")
         self.configure(bg="#f0f4f8")
 
-        # Add themes
+
+        # THEMES
         self.themes = {
             "Mystic Orchid": {
                 "sidebar_bg": "#5e3a63",   # deep orchid purple
@@ -33,12 +44,13 @@ class WellnessUI(tk.Tk):
                 "active_bg": "#3a6a99",    # darker blue
                 "active_fg": "white"
             },
+            # i have adjusted these colours to be more readable
             "Serenity Glow": {
-                "sidebar_bg": "#F4C2C2",   # gentle rose
-                "button_bg": "#FFD1DC",    # pastel pink
-                "content_bg": "#FFF9F7",   # warm off‑white
-                "text_fg": "#7A3E48",      # muted plum
-                "active_bg": "#e6a9b8",    # deeper rose
+                "sidebar_bg": "#E6A9B8",   # deeper rose for contrast with white text
+                "button_bg": "#F7C6D0",    # balanced pastel pink
+                "content_bg": "#FFF5F7",   # slightly warmer off‑white
+                "text_fg": "#5A2E36",      # darker plum for strong text contrast
+                "active_bg": "#D98BA5",    # deeper rose for active state
                 "active_fg": "white"
             },
             "Tranquility": {
@@ -111,9 +123,17 @@ class WellnessUI(tk.Tk):
             ("Close App ❌ ", "Close App")
         ]
 
+        # Buttons with Mood Tracker wired to analysis + visualisation
         self.feature_buttons = []
         for text, feature in features:
-            action = (lambda f=feature: self.show_placeholder(f)) if feature != "Close App" else self.quit
+            if feature == "Mood Tracker":
+                action = self.open_mood_tracker
+            elif feature == "Activity Recommender":
+                action = self.open_activity_recommender  # NEW
+            elif feature == "Close App":
+                action = self.quit
+            else:
+                action = (lambda f=feature: self.show_placeholder(f))
             btn = tk.Button(self.sidebar, text=text, command=action, **self.button_style)
             btn.pack(pady=5)
             self.feature_buttons.append(btn)
@@ -142,6 +162,146 @@ class WellnessUI(tk.Tk):
 
         # Default welcome screen
         self.show_welcome()
+
+    def open_mood_tracker(self):
+        theme = self.themes[self.current_theme]
+
+        # 1. Check we have a logged-in user
+        if self.current_user_id is None:
+            for widget in self.content.winfo_children():
+                widget.destroy()
+            tk.Label(
+                self.content,
+                text="Please log in to see your mood graphs.",
+                font=("Helvetica", 16),
+                bg=theme["content_bg"],
+                fg=theme["text_fg"]
+            ).pack(expand=True)
+            return
+
+        # Clear content area before drawing or messaging
+        for widget in self.content.winfo_children():
+            widget.destroy()
+
+        # Call run_data_analysis(user_id)
+        results = run_data_analysis(self.current_user_id)
+
+        # Extract the lists
+        graph_dates = results["graph_dates"]      # list of date/datetime objects
+        graph_averages = results["graph_averages"]  # list of numbers
+
+        tk.Label(
+            self.content,
+            text="Mood Tracker",
+            font=("Helvetica", 20, "bold"),
+            bg=theme["content_bg"],
+            fg=theme["text_fg"],
+            pady=10
+        ).pack()
+
+        tk.Label(
+            self.content,
+            text="Visualising your recent mood trends.",
+            font=("Helvetica", 14),
+            bg=theme["content_bg"],
+            fg=theme["text_fg"],
+            pady=5
+        ).pack()
+
+        # 4. Use MoodVisualisation graphs
+        visualiser = MoodVisualisation()
+        # Draw last thirty days
+        visualiser.last_thirty_days(graph_dates, graph_averages)
+
+    def open_activity_recommender(self):
+        theme = self.themes[self.current_theme]
+        for widget in self.content.winfo_children():
+            widget.destroy()
+
+        tk.Label(
+            self.content,
+            text="Activity Recommender",
+            font=("Helvetica", 20, "bold"),
+            bg=theme["content_bg"],
+            fg=theme["text_fg"],
+            pady=10
+        ).pack()
+
+        # Mood rating entry
+        tk.Label(
+            self.content,
+            text="Enter your mood rating (1–10):",
+            font=("Helvetica", 14),
+            bg=theme["content_bg"],
+            fg=theme["text_fg"]
+        ).pack(pady=5)
+
+        mood_var = tk.StringVar()
+        tk.Entry(self.content, textvariable=mood_var).pack(pady=5)
+
+        # Favourite checkbox
+        fav_var = tk.BooleanVar()
+        tk.Checkbutton(
+            self.content,
+            text="Mark as favourite",
+            variable=fav_var,
+            bg=theme["content_bg"],
+            fg=theme["text_fg"]
+        ).pack(pady=5)
+
+        result_label = tk.Label(
+            self.content,
+            text="",
+            font=("Helvetica", 14),
+            bg=theme["content_bg"],
+            fg=theme["text_fg"]
+        )
+        result_label.pack(pady=10)
+
+        def get_activity():
+            try:
+                rating = int(mood_var.get())
+                activity = self.recommender.suggest_for_mood(rating)
+                result_label.config(
+                    text=f"Suggested: {activity['activity']} ({activity['type']})"
+                )
+
+                def save_activity():
+                    self.recommender.save_activity(
+                        user_id=self.current_user_id,
+                        activity=activity,
+                        favourite=fav_var.get()
+                    )
+                    result_label.config(text=f"Saved: {activity['activity']}")
+
+                tk.Button(
+                    self.content,
+                    text="Save Activity",
+                    command=save_activity,
+                    **self.button_style
+                ).pack(pady=5)
+
+            except ValueError:
+                result_label.config(text="Please enter a valid number between 1 and 10.")
+
+        tk.Button(
+            self.content,
+            text="Get Activity",
+            command=get_activity,
+            **self.button_style
+        ).pack(pady=5)
+
+        def view_saved():
+            saved = self.recommender.view_saved(self.current_user_id)
+            text = "\n".join([f"- {a['activity']} ({a['type']})" for a in saved]) or "No saved activities yet."
+            result_label.config(text=text)
+
+        tk.Button(
+            self.content,
+            text="View Saved Activities",
+            command=view_saved,
+            **self.button_style
+        ).pack(pady=5)
 
     def show_welcome(self):
         for widget in self.content.winfo_children():
@@ -193,12 +353,12 @@ class WellnessUI(tk.Tk):
         self.current_theme = selected_theme
         theme = self.themes[selected_theme]
 
-        # Update sidebar and title
+
         self.sidebar.config(bg=theme["sidebar_bg"])
         self.title_label.config(bg=theme["sidebar_bg"], fg="white")
         self.theme_label.config(bg=theme["sidebar_bg"], fg="white")
 
-        # Update buttons (including active colors)
+
         for btn in self.feature_buttons:
             btn.config(
                 bg=theme["button_bg"],
@@ -207,10 +367,10 @@ class WellnessUI(tk.Tk):
                 activeforeground=theme["active_fg"]
             )
 
-        # Update content
+
         self.content.config(bg=theme["content_bg"])
 
-        # Rebuild OptionMenu to apply new theme
+
         self.theme_menu.destroy()
         self.theme_menu = tk.OptionMenu(self.sidebar, self.theme_var, *self.themes.keys(), command=self.change_theme)
         self.theme_menu.config(
