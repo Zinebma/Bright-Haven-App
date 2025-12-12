@@ -1,4 +1,4 @@
-from db_utils import (_connect_to_db, RegisterUser, LoginUser, UserAlreadyExistsError, UserNotFoundError,
+from db_utils import (register_user, login_user, UserAlreadyExistsError, UserNotFoundError,
                       InvalidPasswordError, DatabaseConnectionError)
 
 def register():
@@ -7,7 +7,7 @@ def register():
     password = input("Password: ")
 
     try:
-        RegisterUser(username, password)
+        register_user(username, password)
         print("User registered successfully")
 
     except UserAlreadyExistsError:
@@ -22,7 +22,7 @@ def login():
     password = input("Password: ")
 
     try:
-        user_id = LoginUser(username, password)
+        user_id = login_user(username, password)
         print("User login successful")
         return user_id
 
@@ -38,5 +38,3 @@ def login():
 def logout():
     print("\nYou have successfully logged out\n")
     return None
-
-if __name__ == "__main__":
