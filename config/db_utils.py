@@ -48,7 +48,7 @@ def hash_password(password):
 
 @db_login
 @safe_connect
-def RegisterUser(username, password):
+def register_user(username, password):
     conn = _connect_to_db()
     cursor = conn.cursor()
     hashed = hash_password(password)
@@ -65,7 +65,7 @@ def RegisterUser(username, password):
 
 @db_login
 @safe_connect
-def LoginUser(username, password):
+def login_user(username, password):
     conn = _connect_to_db()
     cursor = conn.cursor(dictionary=True)
     cursor.execute("SELECT * FROM users WHERE username = %s", (username,))
@@ -83,11 +83,11 @@ def LoginUser(username, password):
     return user["user_id"]
 
 @safe_connect
-def save_activity (activity_id, user_id, activity_type, favourite=False):
+def save_activity (user_id, activity_type, activity, favourite=False):
     conn = _connect_to_db()
     cursor = conn.cursor()
 
-    cursor.execute("INSERT INTO activity_recommender (activity_id, user_id, activity_type, activity, favourite) VALUES (%s, %s, %s, %s, %s)", (activity_id, user_id, activity_type, favourite))
+    cursor.execute("INSERT INTO activity_recommender (user_id, activity_type, activity, favourite) VALUES (%s, %s, %s, %s)", (user_id, activity_type, activity, favourite))
 
     conn.commit()
     cursor.close()
@@ -95,22 +95,22 @@ def save_activity (activity_id, user_id, activity_type, favourite=False):
     return True
 
 @safe_connect
-def get_user_activities(activity_id):
+def get_user_activities(user_id):
     conn = _connect_to_db()
-    cursor = conn.cursor()
+    cursor = conn.cursor(dictionary=True)
 
-    cursor.execute("SELECT activity_id, activity_type, activity, timestamp FROM activity_recommender WHERE activity_id = %s ORDER BY timestamp DESC", (activity_id,))
+    cursor.execute("SELECT activity_id, activity_type, activity, timestamp FROM activity_recommender WHERE user_id = %s ORDER BY timestamp DESC", (user_id,))
     rows = cursor.fetchall()
     cursor.close()
     conn.close()
     return rows
 
 @safe_connect
-def get_favourite_activities(activity_id):
+def get_favourite_activities(user_id):
     conn = _connect_to_db()
-    cursor = conn.cursor()
+    cursor = conn.cursor(dictionary=True)
 
-    cursor.execute("SELECT activity_id, activity_type, activity, favourite, timestamp FROM activity_recommender WHERE activity_id = %s AND favourite = TRUE ORDER BY timestamp DESC", (activity_id,))
+    cursor.execute("SELECT activity_id, activity_type, activity, favourite, timestamp FROM activity_recommender WHERE user_id = %s AND favourite = TRUE ORDER BY timestamp DESC", (user_id,))
     rows = cursor.fetchall()
     cursor.close()
     conn.close()
