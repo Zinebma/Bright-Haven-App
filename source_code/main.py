@@ -293,7 +293,13 @@ class WellnessUI(tk.Tk):
 
         def view_saved():
             saved = self.recommender.view_saved(self.current_user_id)
-            text = "\n".join([f"- {a['activity']} ({a['type']})" for a in saved]) or "No saved activities yet."
+            text = "\n".join(
+                [
+                    f"- {a.get('activity', 'Unspecified activity')} "
+                    f"({a.get('type') or a.get('activity_type', 'unknown')})"
+                    for a in saved
+                ]
+            ) or "No saved activities yet."
             result_label.config(text=text)
 
         tk.Button(
