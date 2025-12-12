@@ -1,5 +1,5 @@
 import mysql.connector
-from diary_config import HOST, USER, PASSWORD
+from config import HOST, USER, PASSWORD
 
 # for any connection errors
 class DBConnectionError(Exception):
@@ -7,7 +7,7 @@ class DBConnectionError(Exception):
 
 # connections and interactions with sql db
 class BrightHavenDB:
-    def __init__(self, database_name="brighthaven_db"):
+    def __init__(self, database_name="Bright_Haven"):
         self.database_name = database_name
 
     # connecting to db
