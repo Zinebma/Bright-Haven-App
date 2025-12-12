@@ -204,7 +204,7 @@ class MoodVisualisation:
         # All dates must be passed in as date, not strings, so a type error is raised if any are not
         for d in dates:
             if not isinstance(d, date):
-                raise TypeError("Sorry - all dates must be datetime or date objects.")
+                raise TypeError("Sorry - all dates must be date objects.")
 
         # Calculating today's date and if any dates provided are ahead of this, an error is raised
         today = date.today()
