@@ -3,6 +3,7 @@ import requests
 from source_code.system_features.data_analysis import run_data_analysis
 from source_code.system_features.data_visualisation import MoodVisualisation
 from source_code.features.activity_recommender import ActivityRecommender
+from source_code.features.diary_main import DiaryApp
 
 
 class WellnessUI(tk.Tk):
@@ -15,7 +16,7 @@ class WellnessUI(tk.Tk):
         self.configure(bg="#f0f4f8")
 
         self.motivation_file = "favourite_quotes.txt"
-
+        self.diary_app = DiaryApp()
         # Themes
         self.themes = {
             "Mystic Orchid": {"sidebar_bg": "#5e3a63", "button_bg": "#b388c9", "content_bg": "white",
@@ -125,7 +126,14 @@ class WellnessUI(tk.Tk):
         tk.Entry(self.content, textvariable=password_var, show="*").pack(pady=5)
 
         def gui_register():
-            from config.login import register_user, UserAlreadyExistsError, DatabaseConnectionError
+            from config.db_utils import (
+                register_user,
+                login_user,
+                UserAlreadyExistsError,
+                UserNotFoundError,
+                InvalidPasswordError,
+                DatabaseConnectionError,
+            )
             try:
                 register_user(username_var.get(), password_var.get())
                 result_label.config(text="User registered successfully!", fg="green")
@@ -158,7 +166,7 @@ class WellnessUI(tk.Tk):
         tk.Entry(self.content, textvariable=password_var, show="*").pack(pady=5)
 
         def gui_login():
-            from config.login import login_user, UserNotFoundError, InvalidPasswordError, DatabaseConnectionError
+            from config.db_utils import login_user, UserNotFoundError, InvalidPasswordError, DatabaseConnectionError
             try:
                 user_id = login_user(username_var.get(), password_var.get())
                 self.current_user_id = user_id
@@ -181,11 +189,10 @@ class WellnessUI(tk.Tk):
         tk.Label(self.content, text="Diary Log", font=("Helvetica", 20, "bold"),
                  bg=theme["content_bg"], fg=theme["text_fg"], pady=10).pack()
 
-        try:
-            response = requests.get("http://127.0.0.1:5000/brighthavendiary")
-            logs = response.json()
-        except Exception as e:
-            tk.Label(self.content, text=f"Failed to load diary: {e}", bg=theme["content_bg"], fg="red").pack()
+        logs = self.diary_app.view_all_diary_logs()
+        if isinstance(logs, dict) and "error" in logs:
+            tk.Label(self.content, text=f"Failed to load diary: {logs['error']}", bg=theme["content_bg"],
+                     fg="red").pack()
             return
 
         for log in logs:
@@ -193,7 +200,9 @@ class WellnessUI(tk.Tk):
             tk.Label(self.content, text=text, font=("Helvetica", 12), bg=theme["content_bg"],
                      fg=theme["text_fg"], justify="left", anchor="w", wraplength=700, pady=5).pack(fill="x")
 
-        tk.Label(self.content, text="Add New Entry", font=("Helvetica", 16, "bold"), bg=theme["content_bg"]).pack(pady=10)
+        # Add new entry section
+        tk.Label(self.content, text="Add New Entry", font=("Helvetica", 16, "bold"), bg=theme["content_bg"]).pack(
+            pady=10)
         date_var = tk.StringVar()
         title_var = tk.StringVar()
         entry_var = tk.StringVar()
@@ -204,13 +213,19 @@ class WellnessUI(tk.Tk):
         result_label.pack(pady=5)
 
         def submit_entry():
-            payload = {"user_id": self.current_user_id, "date": date_var.get(),
-                       "title": title_var.get(), "entry": entry_var.get()}
-            try:
-                res = requests.post("http://127.0.0.1:5000/addentry", json=payload)
-                result_label.config(text=res.json().get("message", "Entry added."))
-            except Exception as e:
-                result_label.config(text=f"Failed to add entry: {e}")
+            date = date_var.get()
+            title = title_var.get()
+            entry = entry_var.get()
+            result = self.diary_app.add_diary_entry(date, title, entry)
+
+            if "error" in result:
+                result_label.config(text=f"Error: {result['error']}")
+            else:
+                result_label.config(text=result["message"])
+                if result["alerts"]:
+                    alert_text = "\n".join(result["alerts"])
+                    tk.Label(self.content, text=f"Support alerts:\n{alert_text}", bg=theme["content_bg"],
+                             fg="red", wraplength=700).pack(pady=5)
 
         tk.Button(self.content, text="Submit Entry", command=submit_entry, **self.button_style).pack(pady=5)
 
