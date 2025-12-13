@@ -1,5 +1,6 @@
 from core_services.api_connections import BoredAPIClient
-from core_services.db_utils import Database
+from core_services.db_utils import save_activity as db_save_activity, get_user_activities as db_get_user_activities
+
 
 
 class ActivityRecommender:
@@ -9,7 +10,6 @@ class ActivityRecommender:
 
     def __init__(self):
         self.api = BoredAPIClient()
-        self.db = Database()
 
     def suggest_for_mood(self, rating: int) -> dict:
         """
@@ -47,8 +47,8 @@ class ActivityRecommender:
         act = activity.get("activity", "Unspecified activity")
         act_type = activity.get("type", "unknown")
 
-        # match Asmat's schema: user_id, activity_type, activity, favourite
-        self.db.save_activity(
+        # use the shared db_utils helper
+        db_save_activity(
             user_id=user_id,
             activity_type=act_type,
             activity=act,
@@ -59,7 +59,5 @@ class ActivityRecommender:
         """
         Return all saved activities for a given user.
         """
-        return self.db.get_user_activities(user_id)
-
-
+        return db_get_user_activities(user_id)
 
