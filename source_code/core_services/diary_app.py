@@ -31,6 +31,7 @@ class BrightHavenDiaryAPI:
         @self.app.route("/addentry", methods=["POST"])
         def add_entry():
             data = request.get_json()
+            user_id = data.get("user_id")
             date = data.get("date")
             title = data.get("title")
             entry = data.get("entry")
