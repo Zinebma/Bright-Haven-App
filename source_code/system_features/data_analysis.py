@@ -27,7 +27,6 @@
 from collections import defaultdict   # Importing required libraries
 from datetime import datetime, date
 
-from source_code.core_services.diary_utils import BrightHavenDB
 from source_code.core_services.tuple_to_dict_converter import tuples_to_dict
 
 
@@ -234,6 +233,7 @@ def slice_logs_for_display(mood_logs, limit=None):
 # Below is a helper that gets a user's mood rows from the database as tuples; convert them into dictionaries; runs data analysis functions and returns everything in one big dictionary.
 
 def run_data_analysis(user_id: int):
+    from source_code.core_services.diary_utils import BrightHavenDB
     db = BrightHavenDB()
 
     query = """
