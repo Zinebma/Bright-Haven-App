@@ -1,5 +1,5 @@
 from core_services.api_connections import BoredAPIClient
-from core_services.db_connector import Database
+from core_services.db_utils import Database
 
 
 class ActivityRecommender:
@@ -60,5 +60,6 @@ class ActivityRecommender:
         Return all saved activities for a given user.
         """
         return self.db.get_user_activities(user_id)
+
 
 
