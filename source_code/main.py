@@ -58,6 +58,7 @@ class WellnessUI(tk.Tk):
         # Sidebar buttons
         self.feature_buttons = []
         features = [
+            ("Register New User 📝", "Register"),
             ("User Login 🔑", "User Login"),
             ("Diary Log 📖", "Diary Log"),
             ("Mood Tracker 📊", "Mood Tracker"),
@@ -67,7 +68,11 @@ class WellnessUI(tk.Tk):
         ]
 
         for text, feature in features:
-            if feature == "Diary Log":
+            if feature == "User Login":
+                action = self.open_login
+            elif feature == "Register":
+                action = self.open_register
+            elif feature == "Diary Log":
                 action = self.open_diary_log
             elif feature == "Mood Tracker":
                 action = self.open_mood_tracker
@@ -98,7 +103,76 @@ class WellnessUI(tk.Tk):
         # Show welcome
         self.show_welcome()
 
-    # Diary Feature
+    # ------------------- Registration -------------------
+    def open_register(self):
+        theme = self.theme
+        for widget in self.content.winfo_children():
+            widget.destroy()
+
+        tk.Label(self.content, text="Register New User", font=("Helvetica", 20, "bold"),
+                 bg=theme["content_bg"], fg=theme["text_fg"], pady=10).pack()
+
+        username_var = tk.StringVar()
+        password_var = tk.StringVar()
+        result_label = tk.Label(self.content, text="", font=("Helvetica", 12),
+                                bg=theme["content_bg"], fg="red")
+        result_label.pack(pady=5)
+
+        tk.Label(self.content, text="Username:", bg=theme["content_bg"], fg=theme["text_fg"]).pack()
+        tk.Entry(self.content, textvariable=username_var).pack(pady=5)
+
+        tk.Label(self.content, text="Password:", bg=theme["content_bg"], fg=theme["text_fg"]).pack()
+        tk.Entry(self.content, textvariable=password_var, show="*").pack(pady=5)
+
+        def gui_register():
+            from config.login import register_user, UserAlreadyExistsError, DatabaseConnectionError
+            try:
+                register_user(username_var.get(), password_var.get())
+                result_label.config(text="User registered successfully!", fg="green")
+            except UserAlreadyExistsError:
+                result_label.config(text="Username already exists. Try another.", fg="red")
+            except DatabaseConnectionError as e:
+                result_label.config(text=f"Database error: {e}", fg="red")
+
+        tk.Button(self.content, text="Register", command=gui_register, **self.button_style).pack(pady=10)
+
+    # ------------------- Login -------------------
+    def open_login(self):
+        theme = self.theme
+        for widget in self.content.winfo_children():
+            widget.destroy()
+
+        tk.Label(self.content, text="User Login", font=("Helvetica", 20, "bold"),
+                 bg=theme["content_bg"], fg=theme["text_fg"], pady=10).pack()
+
+        username_var = tk.StringVar()
+        password_var = tk.StringVar()
+        result_label = tk.Label(self.content, text="", font=("Helvetica", 12),
+                                bg=theme["content_bg"], fg="red")
+        result_label.pack(pady=5)
+
+        tk.Label(self.content, text="Username:", bg=theme["content_bg"], fg=theme["text_fg"]).pack()
+        tk.Entry(self.content, textvariable=username_var).pack(pady=5)
+
+        tk.Label(self.content, text="Password:", bg=theme["content_bg"], fg=theme["text_fg"]).pack()
+        tk.Entry(self.content, textvariable=password_var, show="*").pack(pady=5)
+
+        def gui_login():
+            from config.login import login_user, UserNotFoundError, InvalidPasswordError, DatabaseConnectionError
+            try:
+                user_id = login_user(username_var.get(), password_var.get())
+                self.current_user_id = user_id
+                result_label.config(text="Login successful", fg="green")
+            except UserNotFoundError:
+                result_label.config(text="Username not found.", fg="red")
+            except InvalidPasswordError:
+                result_label.config(text="Invalid password.", fg="red")
+            except DatabaseConnectionError as e:
+                result_label.config(text=f"Database error: {e}", fg="red")
+
+        tk.Button(self.content, text="Login", command=gui_login, **self.button_style).pack(pady=10)
+
+    # ------------------- Diary -------------------
     def open_diary_log(self):
         theme = self.theme
         for widget in self.content.winfo_children():
@@ -140,7 +214,7 @@ class WellnessUI(tk.Tk):
 
         tk.Button(self.content, text="Submit Entry", command=submit_entry, **self.button_style).pack(pady=5)
 
-    # Mood Tracker
+    # ------------------- Mood Tracker -------------------
     def open_mood_tracker(self):
         theme = self.theme
         for widget in self.content.winfo_children():
@@ -164,7 +238,7 @@ class WellnessUI(tk.Tk):
             tk.Label(self.content, text="Mood data exists but could not be plotted.", font=("Helvetica", 14),
                      bg=theme["content_bg"], fg=theme["text_fg"]).pack(expand=True)
 
-    # Activity Recommender
+    # ------------------- Activity Recommender -------------------
     def open_activity_recommender(self):
         theme = self.theme
         for widget in self.content.winfo_children():
@@ -221,7 +295,7 @@ class WellnessUI(tk.Tk):
 
         tk.Button(self.content, text="View Saved Activities", command=view_saved, **self.button_style).pack(pady=5)
 
-    #  Motivation Feature
+    # ------------------- Motivation Feature -------------------
     def open_motivation_feature(self):
         theme = self.theme
         for widget in self.content.winfo_children():
@@ -271,18 +345,29 @@ class WellnessUI(tk.Tk):
         tk.Button(self.content, text="Save Quote", command=save_quote, **self.button_style).pack(pady=5)
         tk.Button(self.content, text="View Saved Quotes", command=view_favourites, **self.button_style).pack(pady=5)
 
-    #  UI
+    # ------------------- UI -------------------
     def show_welcome(self):
         for widget in self.content.winfo_children():
             widget.destroy()
         theme = self.theme
+
         tk.Label(self.content, text="Welcome to Bright Haven", font=("Helvetica", 28, "bold"),
                  bg=theme["content_bg"], fg=theme["text_fg"], pady=40).pack()
         tk.Label(self.content, text="Your space for calm, reflection, and wellness.", font=("Helvetica", 16),
                  bg=theme["content_bg"], fg=theme["text_fg"], pady=20).pack()
         tk.Label(self.content, text="Use the menu on the left to explore features like diary logging, "
-                                     "mood tracking, and more.", font=("Helvetica", 14),
+                                    "mood tracking, and more.", font=("Helvetica", 14),
                  bg=theme["content_bg"], fg=theme["text_fg"], wraplength=600, justify="center", pady=10).pack()
+
+        # Disclaimer
+        disclaimer_text = (
+            "⚠️ Disclaimer:\n"
+            "This app is for entertainment and wellness tracking purposes only. "
+            "It is not a substitute for professional medical advice, diagnosis, or treatment. "
+            "If you are experiencing mental health difficulties, please seek help from a qualified healthcare professional."
+        )
+        tk.Label(self.content, text=disclaimer_text, font=("Helvetica", 10), bg=theme["content_bg"],
+                 fg="red", wraplength=600, justify="center").pack(pady=20)
 
     def show_placeholder(self, feature_name):
         for widget in self.content.winfo_children():
