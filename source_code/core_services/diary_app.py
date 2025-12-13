@@ -66,7 +66,6 @@ class BrightHavenDiaryAPI:
         def update_log():
             data = request.get_json()
             
-            user_id = data.get("user_id")
             log_id = data.get("id")
             new_date = data.get("new_date")
             new_title = data.get("new_title")
@@ -93,10 +92,9 @@ class BrightHavenDiaryAPI:
                 return{"Error": "No fields to update"}, 400
 
             #base query
-            query = f"UPDATE bh_diary SET {','.join(updates)} WHERE log_id = %s AND user_id = %s"
+            query = f"UPDATE bh_diary SET {','.join(updates)} WHERE log_id = %s"
             # add extra queries depending on info user gives
             params.append(log_id)
-            params.append(user_id)
 
             try:
                 db.db_query(query, params)
@@ -108,7 +106,6 @@ class BrightHavenDiaryAPI:
         @self.app.route("/deleteentry", methods=["POST"])
         def delete_log():
             data = request.get_json()
-            user_id = data.get("user_id")
             log_id = data.get("log_id")
 
             if not log_id:
@@ -116,8 +113,8 @@ class BrightHavenDiaryAPI:
             
             try:
                 log_id = int(log_id)
-                query = "DELETE FROM bh_diary WHERE log_id = %s AND user_id = %s"
-                db.db_query(query, (log_id, user_id))
+                query = "DELETE FROM bh_diary WHERE log_id = %s"
+                db.db_query(query, (log_id))
                 return jsonify({"Message": f"Entry with log ID {log_id} deleted successfully!"})
             except Exception as e:
                 return jsonify({"Error": f"Could not delete log: {e}"}), 500
