@@ -38,21 +38,22 @@ class BrightHavenDiaryAPI:
 
             #if user gives no date, no title
             if (not date or date == "") and (not title or title == ""):
-                query = "INSERT INTO bh_diary (log_text) VALUES (%s)"
-                params = (entry,)
+                query = "INSERT INTO bh_diary (user_id, log_text) VALUES (%s, %s)"
+                params = (user_id, entry)
 
             #if user gives date, no title
             elif title == "" or title is None:
-                query = "INSERT INTO bh_diary (log_date, log_text) VALUES (%s, %s)"
-                params = (date, entry)
+                query = "INSERT INTO bh_diary (user_id, log_date, log_text) VALUES (%s, %s, %s)"
+                params = (user_id, date, entry)
+
             #if user gives no date, title
             elif date == "" or date is None:
-                query = "INSERT INTO bh_diary (log_title, log_text) VALUES (%s, %s)"
-                params = (title, entry)
+                query = "INSERT INTO bh_diary (user_id, log_title, log_text) VALUES (%s, %s, %s)"
+                params = (user_id, title, entry)
             #if user gives all
             else: 
-                query = "INSERT INTO bh_diary (log_date, log_title, log_text) VALUES(%s, %s, %s)"
-                params = (date, title, entry)
+                query = "INSERT INTO bh_diary (user_id, log_date, log_title, log_text) VALUES(%s, %s, %s, %s)"
+                params = (user_id, date, title, entry)
                 
             try:
                 db.db_query(query, params)
@@ -113,7 +114,7 @@ class BrightHavenDiaryAPI:
             try:
                 log_id = int(log_id)
                 query = "DELETE FROM bh_diary WHERE log_id = %s"
-                db.db_query(query, (log_id,))
+                db.db_query(query, (log_id))
                 return jsonify({"Message": f"Entry with log ID {log_id} deleted successfully!"})
             except Exception as e:
                 return jsonify({"Error": f"Could not delete log: {e}"}), 500
