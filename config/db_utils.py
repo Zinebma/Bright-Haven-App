@@ -1,5 +1,5 @@
 import mysql.connector
-from config import USER , PASSWORD, HOST
+from config.configure import USER , PASSWORD, HOST
 from mysql.connector import Error
 import hashlib
 from datetime import datetime
