@@ -2,6 +2,7 @@ import mysql.connector
 from config.configure import USER , PASSWORD, HOST
 from mysql.connector import Error
 import hashlib
+import os
 from datetime import datetime
 from functools import wraps
 
@@ -29,12 +30,18 @@ class DatabaseConnectionError(Exception):
     pass
 
 # User authentication - register and login
-
+# This function logs the login and registration attempts to logs file.
 def db_login(func):
     @wraps(func)
     def wrapper(*args, **kwargs):
-        with open ("logs/login.log", "a") as login:
-            login.write(f"{datetime.now()}{func.__name__}\n")
+        log_dir = os.path.join(os.path.dirname(__file__), "../logs")
+        log_dir = os.path.normpath(log_dir)
+        os.makedirs(log_dir, exist_ok=True)
+
+        log_file = os.path.join(log_dir, "user.log")
+
+        with open (log_file, "a") as login:
+            login.write(f"{datetime.now()} - {func.__name__}\n")
         return func(*args, **kwargs)
     return wrapper
 
@@ -117,6 +124,32 @@ def get_favourite_activities(user_id):
     cursor = conn.cursor(dictionary=True)
 
     cursor.execute("SELECT activity_id, activity_type, activity, favourite, timestamp FROM activity_recommender WHERE user_id = %s AND favourite = TRUE ORDER BY timestamp DESC", (user_id,))
+    rows = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    return rows
+
+# This function saves mood rating and keywords for the user
+
+@safe_connect
+def save_mood_log (user_id, mood_rating, keywords=None):
+    conn = _connect_to_db()
+    cursor = conn.cursor()
+
+    cursor.execute("INSERT INTO mood_logs (user_id, mood_rating, keywords) VALUES (%s, %s, %s)", (user_id, mood_rating, keywords))
+    conn.commit()
+    cursor.close()
+    conn.close()
+    return True
+
+# This function retrieves all mood logs for the user by date order
+
+@safe_connect
+def get_user_mood_logs(user_id):
+    conn = _connect_to_db()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute("SELECT mood_rating, keywords, timestamp FROM mood_logs WHERE user_id = %s ORDER BY timestamp ASC", (user_id,))
     rows = cursor.fetchall()
     cursor.close()
     conn.close()
