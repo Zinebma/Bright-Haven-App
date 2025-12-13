@@ -1,5 +1,5 @@
 import mysql.connector
-from config import HOST, USER, PASSWORD
+from config.configure import HOST, USER, PASSWORD
 
 # for any connection errors
 class DBConnectionError(Exception):
