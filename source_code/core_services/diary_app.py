@@ -114,7 +114,7 @@ class BrightHavenDiaryAPI:
             try:
                 log_id = int(log_id)
                 query = "DELETE FROM bh_diary WHERE log_id = %s"
-                db.db_query(query, (log_id))
+                db.db_query(query, (log_id,))
                 return jsonify({"Message": f"Entry with log ID {log_id} deleted successfully!"})
             except Exception as e:
                 return jsonify({"Error": f"Could not delete log: {e}"}), 500

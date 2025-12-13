@@ -28,7 +28,7 @@ class BrightHavenDB:
         try:
             db_connection = self._connect_to_brighthaven_db()
             cur = db_connection.cursor()
-            print("Connected to BrightHaven.")
+            # print("Connected to BrightHaven.")
 
             if params:
                 cur.execute(query, params)
@@ -43,7 +43,7 @@ class BrightHavenDB:
         finally:
             if db_connection:
                 db_connection.close()
-                print("BrightHaven connection closed.")
+                # print("BrightHaven connection closed.")
         return results
     
     # function to use in app.py for any sql interactions eg. adding/updating/deleting logs
@@ -53,14 +53,14 @@ class BrightHavenDB:
         try:
             db_connection = self._connect_to_brighthaven_db()
             cur = db_connection.cursor()
-            print("Connected to BrightHaven.")
+            # print("Connected to BrightHaven.")
 
             if params:
                 cur.execute(query, params)
             else:
                 cur.execute(query)
             db_connection.commit()
-            print("Query Executed Successfully.")
+            # print("Query Executed Successfully.")
             cur.close()
 
         except Exception:
@@ -69,7 +69,7 @@ class BrightHavenDB:
         finally:
             if db_connection:
                 db_connection.close()
-                print("Brighthaven connection closed.")
+                # print("Brighthaven connection closed.")
 
 # testing the class
 # if __name__ == "__main__":
