@@ -98,7 +98,7 @@ class WellnessUI(tk.Tk):
         # Show welcome
         self.show_welcome()
 
-    # ---------- Diary Feature ----------
+    # Diary Feature
     def open_diary_log(self):
         theme = self.theme
         for widget in self.content.winfo_children():
@@ -140,7 +140,7 @@ class WellnessUI(tk.Tk):
 
         tk.Button(self.content, text="Submit Entry", command=submit_entry, **self.button_style).pack(pady=5)
 
-    # ---------- Mood Tracker ----------
+    # Mood Tracker
     def open_mood_tracker(self):
         theme = self.theme
         for widget in self.content.winfo_children():
@@ -164,7 +164,7 @@ class WellnessUI(tk.Tk):
             tk.Label(self.content, text="Mood data exists but could not be plotted.", font=("Helvetica", 14),
                      bg=theme["content_bg"], fg=theme["text_fg"]).pack(expand=True)
 
-    # ---------- Activity Recommender ----------
+    # Activity Recommender
     def open_activity_recommender(self):
         theme = self.theme
         for widget in self.content.winfo_children():
@@ -221,7 +221,7 @@ class WellnessUI(tk.Tk):
 
         tk.Button(self.content, text="View Saved Activities", command=view_saved, **self.button_style).pack(pady=5)
 
-    # ---------- Motivation Feature ----------
+    #  Motivation Feature
     def open_motivation_feature(self):
         theme = self.theme
         for widget in self.content.winfo_children():
@@ -271,7 +271,7 @@ class WellnessUI(tk.Tk):
         tk.Button(self.content, text="Save Quote", command=save_quote, **self.button_style).pack(pady=5)
         tk.Button(self.content, text="View Saved Quotes", command=view_favourites, **self.button_style).pack(pady=5)
 
-    # ---------- UI Helpers ----------
+    #  UI
     def show_welcome(self):
         for widget in self.content.winfo_children():
             widget.destroy()

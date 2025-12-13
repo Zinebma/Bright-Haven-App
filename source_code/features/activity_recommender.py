@@ -14,10 +14,22 @@ class ActivityRecommender:
         """
         Map mood rating → activity category → API call.
 
+        Valid ratings: 1–10
+
         1–4  -> relaxation
         5–7  -> recreational
         8–10 -> social
+
+        Raises:
+            ValueError: if rating is not an integer in [1, 10].
         """
+        # --- validation ---
+        if not isinstance(rating, int):
+            raise ValueError("Mood rating must be an integer between 1 and 10.")
+        if rating < 1 or rating > 10:
+            raise ValueError("Mood rating must be between 1 and 10.")
+
+        # --- mapping logic ---
         if rating <= 4:
             category = "relaxation"
         elif rating <= 7:
@@ -59,4 +71,6 @@ class ActivityRecommender:
         Return all saved activities for a given user.
         """
         return get_user_activities(user_id)
+
+
 
