@@ -112,7 +112,7 @@ class DiaryApp:
             entry = input("Write about your day here!:\n")
 
             # keyword trigger system
-            alerts = self.keyword_triggers(entry)
+            alerts = self.trigger_system.keyword_triggers(entry)
             if alerts:
                 print("\n" + "~" * 80)
                 print("\n Support suggestions based on your entry: \n")
@@ -169,7 +169,7 @@ class DiaryApp:
                 all_text_in_updated += " " + update_entry
             
             if all_text_in_updated.strip():
-                alerts = self.keyword_triggers(all_text_in_updated)
+                alerts = self.trigger_system.keyword_triggers(all_text_in_updated)
                 if alerts:
                     print("\n" + "~" * 80)
                     print("\n Support suggestions based on your entry: \n")
@@ -270,5 +270,6 @@ class DiaryApp:
             print("I don't recognise that response, please choose try again and choose Y/N")
             self.back_to_menu()
 
-app = DiaryApp()
-app.diary_menu()
+if __name__ == "__main__":
+    app = DiaryApp()
+    app.diary_menu()
