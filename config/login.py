@@ -1,6 +1,8 @@
 from db_utils import (register_user, login_user, UserAlreadyExistsError, UserNotFoundError,
                       InvalidPasswordError, DatabaseConnectionError)
 
+# User interaction for registration, login and logout
+
 def register():
     print("\nRegister")
     username = input("Username: ")
