@@ -1,6 +1,6 @@
 import unittest
-from db_utils import (register_user, login_user, UserAlreadyExistsError, UserNotFoundError, InvalidPasswordError)
-from login import logout
+from config.db_utils import (register_user, login_user, UserAlreadyExistsError, UserNotFoundError, InvalidPasswordError)
+from config.login import logout
 
 class TestAuthenticationWithSQL(unittest.TestCase):
 # The user is connected to the SQL file Bright_Haven_Test_Users
