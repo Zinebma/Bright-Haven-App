@@ -1,6 +1,5 @@
 from core_services.api_connections import BoredAPIClient
-from core_services.db_utils import save_activity as db_save_activity, get_user_activities as db_get_user_activities
-
+from config.db_utils import save_activity, get_user_activities
 
 
 class ActivityRecommender:
@@ -47,8 +46,8 @@ class ActivityRecommender:
         act = activity.get("activity", "Unspecified activity")
         act_type = activity.get("type", "unknown")
 
-        # use the shared db_utils helper
-        db_save_activity(
+        # use the db_utils helper function (matches Asmat’s SQL schema)
+        save_activity(
             user_id=user_id,
             activity_type=act_type,
             activity=act,
@@ -59,5 +58,5 @@ class ActivityRecommender:
         """
         Return all saved activities for a given user.
         """
-        return db_get_user_activities(user_id)
+        return get_user_activities(user_id)
 
