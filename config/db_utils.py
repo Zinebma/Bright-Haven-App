@@ -34,6 +34,7 @@ class DatabaseConnectionError(Exception):
 def db_login(func):
     @wraps(func)
     def wrapper(*args, **kwargs):
+
         log_dir = os.path.join(os.path.dirname(__file__), "../logs")
         log_dir = os.path.normpath(log_dir)
         os.makedirs(log_dir, exist_ok=True)
