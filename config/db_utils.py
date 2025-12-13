@@ -5,6 +5,8 @@ import hashlib
 from datetime import datetime
 from functools import wraps
 
+# Connecting to the MySQL database
+
 def _connect_to_db():
     try:
         conn = mysql.connector.connect(host=HOST, user=USER,
@@ -25,6 +27,8 @@ class InvalidPasswordError(Exception):
 
 class DatabaseConnectionError(Exception):
     pass
+
+# User authentication - register and login
 
 def db_login(func):
     @wraps(func)
@@ -81,6 +85,8 @@ def login_user(username, password):
     cursor.close()
     conn.close()
     return user["user_id"]
+
+# The below functions will be connected to the activity_recommender table
 
 @safe_connect
 def save_activity (user_id, activity_type, activity, favourite=False):
