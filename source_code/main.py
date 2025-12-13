@@ -276,6 +276,15 @@ class WellnessUI(tk.Tk):
         )
         result_label.pack(pady=10)
 
+        # Create the Save button
+        save_btn = tk.Button(
+            self.content,
+            text="Save Activity",
+            state="disabled",
+            **self.button_style
+        )
+        save_btn.pack(pady=5)
+
         def get_activity():
             try:
                 rating = int(mood_var.get())
@@ -283,7 +292,11 @@ class WellnessUI(tk.Tk):
                 result_label.config(
                     text=f"Suggested: {activity['activity']} ({activity['type']})"
                 )
+                if rating < 1 or rating > 10:
+                    result_label.config(text="Please enter a number between 1 and 10.")
+                    return  # stop further execution
 
+                # Enable the save button and set its command
                 def save_activity():
                     self.recommender.save_activity(
                         user_id=self.current_user_id,
@@ -291,16 +304,13 @@ class WellnessUI(tk.Tk):
                         favourite=fav_var.get()
                     )
                     result_label.config(text=f"Saved: {activity['activity']}")
+                    save_btn.config(state="disabled")  # optional: disable after saving
 
-                tk.Button(
-                    self.content,
-                    text="Save Activity",
-                    command=save_activity,
-                    **self.button_style
-                ).pack(pady=5)
+                save_btn.config(state="normal", command=save_activity)
 
             except ValueError:
                 result_label.config(text="Please enter a valid number between 1 and 10.")
+
 
         tk.Button(
             self.content,
