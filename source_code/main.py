@@ -179,17 +179,16 @@ class WellnessUI(tk.Tk):
             ).pack(expand=True)
             return
 
-        # Clear content area before drawing or messaging
+        # Clear content area
         for widget in self.content.winfo_children():
             widget.destroy()
 
         # Call run_data_analysis(user_id)
         results = run_data_analysis(self.current_user_id)
+        graph_dates = results.get("graph_dates", [])
+        graph_averages = results.get("graph_averages", [])
 
-        # Extract the lists
-        graph_dates = results["graph_dates"]      # list of date/datetime objects
-        graph_averages = results["graph_averages"]  # list of numbers
-
+        # 2. Handle empty data safely
         if not graph_dates or not graph_averages:
             tk.Label(
                 self.content,
@@ -200,6 +199,7 @@ class WellnessUI(tk.Tk):
             ).pack(expand=True)
             return
 
+        # 3. Show headers
         tk.Label(
             self.content,
             text="Mood Tracker",
@@ -218,10 +218,18 @@ class WellnessUI(tk.Tk):
             pady=5
         ).pack()
 
-        # 4. Use MoodVisualisation graphs
+        # 4. Visualise safely with try-except
         visualiser = MoodVisualisation()
-        # Draw last thirty days
-        visualiser.last_thirty_days(graph_dates, graph_averages)
+        try:
+            visualiser.last_thirty_days(graph_dates, graph_averages)
+        except ValueError:
+            tk.Label(
+                self.content,
+                text="Mood data exists but could not be plotted.",
+                font=("Helvetica", 14),
+                bg=theme["content_bg"],
+                fg=theme["text_fg"]
+            ).pack(expand=True)
 
     def open_activity_recommender(self):
         theme = self.themes[self.current_theme]
