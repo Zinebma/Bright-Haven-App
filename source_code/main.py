@@ -190,6 +190,16 @@ class WellnessUI(tk.Tk):
         graph_dates = results["graph_dates"]      # list of date/datetime objects
         graph_averages = results["graph_averages"]  # list of numbers
 
+        if not graph_dates or not graph_averages:
+            tk.Label(
+                self.content,
+                text="No mood data available yet. Please add some diary/mood logs.",
+                font=("Helvetica", 14),
+                bg=theme["content_bg"],
+                fg=theme["text_fg"]
+            ).pack(expand=True)
+            return
+
         tk.Label(
             self.content,
             text="Mood Tracker",
