@@ -38,11 +38,6 @@ Activity recommendations and motivational quotes can be provided to users upon r
 
 
 
-Go back to the ‘core_services’ folder and run diary_app.py. Leave this running.
-Navigate back to PyCharm and locate the ‘source_code’ folder once again.
-Run ‘diary_app.py’
-Run ‘main.py’.
-
 ## Project structure
 
 ```
