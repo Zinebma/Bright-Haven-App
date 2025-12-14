@@ -205,8 +205,17 @@ class WellnessUI(tk.Tk):
                 UserAlreadyExistsError,
                 DatabaseConnectionError,
             )
+
+            username = username_var.get().strip()
+            password = password_var.get().strip()
+
+            # Validate input
+            if not username or not password:
+                result_label.config(text="Username and password cannot be empty!", fg="red")
+                return
+
             try:
-                register_user(username_var.get(), password_var.get())
+                register_user(username, password)
                 result_label.config(text="User registered successfully!", fg="green")
             except UserAlreadyExistsError:
                 result_label.config(text="Username already exists. Try another.", fg="red")
