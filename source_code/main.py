@@ -346,116 +346,104 @@ class WellnessUI(tk.Tk):
             messagebox.showerror("Login Required", "You must be logged in to add entries.")
             return
 
-        entry_date = datetime.today().date()
+        # Get inputs
         title = self.title_var.get().strip()
         entry = self.entry_text.get("1.0", tk.END).strip()
 
-        # --- Validate mood first ---
+        # Validate mood
         try:
             mood_rating = int(self.mood_var.get())
             if not (1 <= mood_rating <= 10):
                 raise ValueError
         except ValueError:
             messagebox.showerror("Invalid Mood", "Please enter a valid mood rating (1–10).")
-            return  # Stop if mood is invalid
+            return
 
-        # --- Add diary entry ---
-        res = self.diary_app.add_diary_log(self.current_user_id, str(entry_date), title, entry)
+        # Call DiaryApp with only supported arguments
+        res = self.diary_app.add_diary_log(user_id=self.current_user_id, mood=mood_rating)
+
         if not res.get("success"):
             self.result_label.config(text=res.get("error", "Failed to add entry"), fg="red")
             return
 
-        self.result_label.config(text="Entry added successfully!", fg="green")
-        self.load_entries()
-
-        # --- Save mood ---
+        # Save mood in mood_logs table
         try:
             from source_code.system_features.data_analysis import create_mood_log
             from source_code.core_services.diary_utils import BrightHavenDB
 
             db = BrightHavenDB()
             log = create_mood_log(mood_rating, user_id=self.current_user_id)
-
             query = "INSERT INTO mood_logs (timestamp, mood_rating, keywords, user_id) VALUES (%s, %s, %s, %s)"
             params = (log["timestamp"], log["rating"], log["keywords"], log["user_id"])
             db.db_query(query, params)
-            print("DEBUG: Mood log saved", params)
         except Exception as e:
             messagebox.showerror("Mood Log Error", f"Could not save mood: {e}")
 
+        self.result_label.config(text="Entry added successfully!", fg="green")
+        self.load_entries()
+
     def update_entry(self):
-        if self.current_user_id is None:
-            messagebox.showerror("Login Required", "You must be logged in to update entries.")
+        if self.current_user_id is None or not self.selected_log_id:
+            messagebox.showerror("Error", "Login and select an entry first.")
             return
 
-        if not self.selected_log_id:
-            messagebox.showerror("Error", "Select an entry to update.")
-            return
-
-        # --- Validate mood first ---
+        # Validate mood
         try:
             mood_rating = int(self.mood_var.get())
             if not (1 <= mood_rating <= 10):
                 raise ValueError
         except ValueError:
             messagebox.showerror("Invalid Mood", "Please enter a valid mood rating (1–10).")
-            return  # Stop if mood is invalid
+            return
 
         update_title = self.title_var.get().strip()
         update_text = self.entry_text.get("1.0", tk.END).strip()
 
-        # --- Update diary entry ---
         res = self.diary_app.update_diary_log(
             self.selected_log_id,
             update_title=update_title if update_title else None,
             update_entry=update_text if update_text else None
         )
 
-        if res.get("success"):
-            self.result_label.config(text="Entry updated successfully!", fg="green")
-            self.load_entries()
-        else:
+        if not res.get("success"):
             self.result_label.config(text=res.get("error", "Failed to update entry"), fg="red")
             return
 
-        # --- Update mood ---
+        # Save mood
         try:
             from source_code.system_features.data_analysis import create_mood_log
             from source_code.core_services.diary_utils import BrightHavenDB
 
             db = BrightHavenDB()
             log = create_mood_log(mood_rating, user_id=self.current_user_id)
-
             query = "INSERT INTO mood_logs (timestamp, mood_rating, keywords, user_id) VALUES (%s, %s, %s, %s)"
             params = (log["timestamp"], log["rating"], log["keywords"], log["user_id"])
             db.db_query(query, params)
-            print("DEBUG: Mood log updated", params)
         except Exception as e:
             messagebox.showerror("Mood Log Error", f"Could not save mood: {e}")
 
-    def delete_entry(self):
-        if self.current_user_id is None:
-            messagebox.showerror("Login Required", "You must be logged in to delete entries.")
-            return
+        self.result_label.config(text="Entry updated successfully!", fg="green")
+        self.load_entries()
 
-        if not self.selected_log_id:
-            messagebox.showerror("Error", "No entry selected to delete.")
+    def delete_entry(self):
+        if self.current_user_id is None or not self.selected_log_id:
+            messagebox.showerror("Error", "Login and select an entry first.")
             return
 
         res = self.diary_app.delete_diary_log(self.selected_log_id)
-
-        if res.get("success"):
-            self.result_label.config(text="Entry deleted successfully!", fg="green")
-            self.load_entries()
-            self.title_var.set("")
-            self.entry_text.delete("1.0", tk.END)
-            self.selected_log_id = None
-        else:
+        if not res.get("success"):
             self.result_label.config(text=res.get("error", "Failed to delete entry"), fg="red")
+            return
+
+        self.result_label.config(text="Entry deleted successfully!", fg="green")
+        self.load_entries()
+        self.title_var.set("")
+        self.entry_text.delete("1.0", tk.END)
+        self.selected_log_id = None
 
     # ------------------- Mood Tracker -------------------
-
     def open_mood_tracker(self):
+        import tkinter.ttk as ttk
         theme = self.theme
         for widget in self.content.winfo_children():
             widget.destroy()
@@ -463,25 +451,13 @@ class WellnessUI(tk.Tk):
         results = run_data_analysis(self.current_user_id)
         graph_dates = results.get("graph_dates", [])
         graph_averages = results.get("graph_averages", [])
+        history_logs = results.get("history", [])
 
-        # Convert strings to datetime.date objects
-        clean_dates, clean_moods = [], []
-        for d, m in zip(graph_dates, graph_averages):
-            try:
-                if isinstance(d, str):
-                    d = datetime.strptime(d, "%Y-%m-%d").date()
-                clean_dates.append(d)
-                clean_moods.append(float(m))
-            except Exception as e:
-                print("Skipping bad row:", d, m, e)
-
-        if not clean_dates or not clean_moods:
-            tk.Label(self.content, text="No mood data available.", font=("Helvetica", 14),
-                     bg=theme["content_bg"], fg=theme["text_fg"]).pack(expand=True)
-            return
-
-        tk.Label(self.content, text="Mood Tracker", font=("Helvetica", 20, "bold"),
-                 bg=theme["content_bg"], fg=theme["text_fg"], pady=10).pack()
+        # --- Mood Tracker Header ---
+        tk.Label(
+            self.content, text="Mood Tracker", font=("Helvetica", 20, "bold"),
+            bg=theme["content_bg"], fg=theme["text_fg"], pady=10
+        ).pack()
 
         # --- Add timeframe selector ---
         timeframe_var = tk.StringVar(value="30 Days")
@@ -495,46 +471,59 @@ class WellnessUI(tk.Tk):
         def plot_selected():
             try:
                 if timeframe_var.get() == "7 Days":
-                    visualiser.last_seven_days(clean_dates, clean_moods)
+                    visualiser.last_seven_days(graph_dates, graph_averages)
                 elif timeframe_var.get() == "30 Days":
-                    visualiser.last_thirty_days(clean_dates, clean_moods)
+                    visualiser.last_thirty_days(graph_dates, graph_averages)
                 elif timeframe_var.get() == "12 Months":
-                    visualiser.plot_monthly_average(clean_dates, clean_moods)
+                    visualiser.plot_monthly_average(graph_dates, graph_averages)
             except ValueError as e:
                 tk.Label(self.content, text=f"Mood data exists but could not be plotted: {e}",
                          font=("Helvetica", 14), bg=theme["content_bg"], fg=theme["text_fg"]).pack(expand=True)
 
         tk.Button(self.content, text="Plot", command=plot_selected, **self.button_style).pack(pady=10)
 
-    def run_data_analysis(user_id):
-        try:
-            query = """
-                SELECT log_date, AVG(mood_score) as avg_mood
-                FROM bh_diary
-                WHERE user_id = %s
-                GROUP BY log_date
-                ORDER BY log_date DESC
-                LIMIT 30
-            """
-            rows = db.get_all_logs(query, (user_id,))
-        except mysql.connector.errors.ProgrammingError:
-            return {"graph_dates": [], "graph_averages": []}
+        # --- Mood History Header ---
+        tk.Label(
+            self.content, text="Mood History", font=("Helvetica", 16, "bold"),
+            bg=theme["content_bg"], fg=theme["text_fg"], pady=10
+        ).pack()
 
-        graph_dates = []
-        graph_averages = []
+        # --- History Table Frame ---
+        history_frame = tk.Frame(self.content, bg=theme["content_bg"])
+        history_frame.pack(fill="both", expand=True, padx=10, pady=5)
 
-        for row in rows:
-            # Convert SQL date string to datetime.date
-            if isinstance(row[0], str):
-                d = datetime.strptime(row[0], "%Y-%m-%d").date()
+        columns = ("timestamp", "mood", "keywords")
+        tree = ttk.Treeview(history_frame, columns=columns, show="headings", height=10)
+        tree.heading("timestamp", text="Time")
+        tree.heading("mood", text="Mood")
+        tree.heading("keywords", text="Keywords")
+        tree.pack(side="left", fill="both", expand=True)
+
+        # Scrollbar
+        scrollbar = ttk.Scrollbar(history_frame, orient="vertical", command=tree.yview)
+        tree.configure(yscroll=scrollbar.set)
+        scrollbar.pack(side="right", fill="y")
+
+        # --- Color-coding moods ---
+        def mood_color(rating):
+            if rating <= 3:
+                return "red"
+            elif rating <= 6:
+                return "orange"
             else:
-                d = row[0]
-            graph_dates.append(d)
+                return "green"
 
-            # Convert mood to float
-            graph_averages.append(float(row[1]))
+        tree.tag_configure("red", foreground="red")
+        tree.tag_configure("orange", foreground="orange")
+        tree.tag_configure("green", foreground="green")
 
-        return {"graph_dates": graph_dates[::-1], "graph_averages": graph_averages[::-1]}
+        # --- Fill history table ---
+        for log in history_logs:
+            ts = log["timestamp"].strftime("%Y-%m-%d %H:%M")
+            rating = log["rating"]
+            keywords = log.get("keywords") or ""
+            color_tag = mood_color(rating)
+            tree.insert("", tk.END, values=(ts, rating, keywords), tags=(color_tag,))
 
     # ------------------- Activity Recommender -------------------
     def open_activity_recommender(self):
