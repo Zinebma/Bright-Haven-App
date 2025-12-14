@@ -2,6 +2,7 @@ import tkinter as tk
 import requests
 import json
 import os
+from email.utils import parsedate_to_datetime
 from tkinter import messagebox
 from datetime import datetime
 from source_code.system_features.data_analysis import run_data_analysis
@@ -202,35 +203,33 @@ class WellnessUI(tk.Tk):
         container = tk.Frame(self.content, bg=self.theme["content_bg"])
         container.pack(fill="both", expand=True)
 
+        # Left frame: list of entries
         list_frame = tk.Frame(container, bg=self.theme["content_bg"])
         list_frame.pack(side="left", fill="y", padx=10)
 
-        tk.Label(
-            list_frame, text="Your Entries",
-            font=("Helvetica", 14, "bold"),
-            bg=self.theme["content_bg"], fg=self.theme["text_fg"]
-        ).pack()
+        tk.Label(list_frame, text="Your Entries",
+                 font=("Helvetica", 14, "bold"),
+                 bg=self.theme["content_bg"], fg=self.theme["text_fg"]).pack()
 
         self.diary_listbox = tk.Listbox(list_frame, width=45, height=20)
         self.diary_listbox.pack(pady=5)
 
-        tk.Label(
-            list_frame,
-            text=f"Logged in as User ID: {self.current_user_id}" if self.current_user_id else "Not logged in",
-            font=("Helvetica", 12, "italic"),
-            bg=self.theme["content_bg"], fg=self.theme["text_fg"]
-        ).pack(pady=(0, 10))
+        tk.Label(list_frame,
+                 text=f"Logged in as User ID: {self.current_user_id}" if self.current_user_id else "Not logged in",
+                 font=("Helvetica", 12, "italic"),
+                 bg=self.theme["content_bg"], fg=self.theme["text_fg"]).pack(pady=(0, 10))
 
+        # Right frame: entry form
         form_frame = tk.Frame(container, bg=self.theme["content_bg"])
         form_frame.pack(side="right", fill="both", expand=True, padx=10)
 
         self.title_var = tk.StringVar()
+        self.mood_var = tk.StringVar()
         self.selected_log_id = None
 
         tk.Label(form_frame, text="Title", bg=self.theme["content_bg"], fg=self.theme["text_fg"]).pack()
         tk.Entry(form_frame, textvariable=self.title_var).pack(fill="x")
 
-        self.mood_var = tk.StringVar()
         tk.Label(form_frame, text="Mood Rating (1–10)", bg=self.theme["content_bg"], fg=self.theme["text_fg"]).pack()
         tk.Entry(form_frame, textvariable=self.mood_var).pack(fill="x")
 
@@ -249,6 +248,8 @@ class WellnessUI(tk.Tk):
         tk.Button(btn_frame, text="Delete", command=self.delete_entry, **self.button_style).pack(side="left", padx=5)
 
         self.diary_listbox.bind("<<ListboxSelect>>", self.select_entry)
+
+        # Load entries for the current user
         self.load_entries()
 
     def load_entries(self):
@@ -257,46 +258,58 @@ class WellnessUI(tk.Tk):
 
         self.diary_listbox.delete(0, tk.END)
 
-        if self.current_user_id is None:
+        if not self.current_user_id:
             self.diary_listbox.insert(tk.END, "Please log in to view entries.")
             return
 
+        # Always fetch fresh logs
         res = self.diary_app.view_all_diary_logs()
         if not res.get("success"):
             self.diary_listbox.insert(tk.END, res.get("error", "Failed to load entries"))
             return
 
         data = res.get("data", [])
-
         normalized = []
         for item in data:
             if isinstance(item, dict):
-                nid = item.get("id")
-                nuid = item.get("user_id")
-                ntitle = item.get("title")
-                nentry = item.get("entry")
-                ndate = item.get("date")
-                if nid is not None and nuid is not None:
-                    normalized.append({"id": nid, "user_id": nuid, "title": ntitle, "entry": nentry, "date": ndate})
+                normalized.append({
+                    "id": item.get("id"),
+                    "user_id": item.get("user_id"),
+                    "title": item.get("title") or "",
+                    "entry": item.get("entry") or "",
+                    "date": item.get("date") or ""
+                })
             elif isinstance(item, (list, tuple)) and len(item) >= 5:
-                normalized.append(
-                    {"id": item[0], "user_id": item[1], "title": item[2], "entry": item[3], "date": item[4]}
-                )
+                normalized.append({
+                    "id": item[0],
+                    "user_id": item[1],
+                    "title": item[2] or "",
+                    "entry": item[3] or "",
+                    "date": item[4] or ""
+                })
 
         user_logs = [log for log in normalized if str(log["user_id"]) == str(self.current_user_id)]
-
         if not user_logs:
             self.diary_listbox.insert(tk.END, "No entries yet.")
             self._last_logs = normalized
             return
 
-        user_logs.sort(key=lambda log: (str(log.get("date") or ""), int(log.get("id") or 0)))
+        # Sort logs by date descending
+        def parse_date_safe(date_str):
+            try:
+                return parsedate_to_datetime(date_str)
+            except Exception:
+                try:
+                    return datetime.strptime(date_str, "%Y-%m-%d %H:%M:%S")
+                except Exception:
+                    return datetime.min
+
+        user_logs.sort(key=lambda log: (parse_date_safe(log.get("date")), int(log.get("id") or 0)), reverse=True)
 
         for log in user_logs:
-            display_date = log.get("date") or ""
-            display_title = log.get("title") or ""
-            self.diary_listbox.insert(tk.END, f"{log['id']} | {display_date} | {display_title}")
+            self.diary_listbox.insert(tk.END, f"{log['id']} | {log['date']} | {log['title']}")
 
+        # Always refresh _last_logs
         self._last_logs = normalized
 
     def select_entry(self, event=None):
@@ -304,105 +317,87 @@ class WellnessUI(tk.Tk):
         if not selection:
             return
         index = selection[0]
-        entry_text_str = self.diary_listbox.get(index)
+        entry_str = self.diary_listbox.get(index)
         try:
-            self.selected_log_id = int(entry_text_str.split("|")[0].strip())
+            self.selected_log_id = int(entry_str.split("|")[0].strip())
         except Exception:
             self.selected_log_id = None
             return
 
-        logs = getattr(self, "_last_logs", None)
-        if not logs:
-            res = self.diary_app.view_all_diary_logs()
-            if not res.get("success"):
-                self.result_label.config(text=res.get("error", "Failed to load entry"), fg="red")
-                return
-            logs = res.get("data", [])
-
+        logs = getattr(self, "_last_logs", [])
         found = None
         for item in logs:
             if isinstance(item, dict) and str(item.get("id")) == str(self.selected_log_id):
-                found = {"date": item.get("date"), "title": item.get("title"), "entry": item.get("entry")}
+                found = item
                 break
             elif isinstance(item, (list, tuple)) and len(item) >= 5 and str(item[0]) == str(self.selected_log_id):
-                found = {"date": item[4], "title": item[2], "entry": item[3]}
+                found = {
+                    "id": item[0], "user_id": item[1],
+                    "title": item[2], "entry": item[3], "date": item[4]
+                }
                 break
 
         if found:
-            self.title_var.set(found["title"] or "")
+            self.title_var.set(found.get("title", ""))
             self.entry_text.delete("1.0", tk.END)
-            self.entry_text.insert(tk.END, found["entry"] or "")
+            self.entry_text.insert(tk.END, found.get("entry", ""))
 
     def add_entry(self):
-        if self.current_user_id is None:
+        if not self.current_user_id:
             messagebox.showerror("Login Required", "You must be logged in to add entries.")
             return
 
         title = self.title_var.get().strip()
         entry = self.entry_text.get("1.0", tk.END).strip()
-
         try:
             mood_rating = int(self.mood_var.get())
             if not (1 <= mood_rating <= 10):
                 raise ValueError
         except ValueError:
-            messagebox.showerror("Invalid Mood", "Please enter a valid mood rating (1–10).")
+            messagebox.showerror("Invalid Mood", "Mood must be 1–10")
             return
 
         date_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        res = self.diary_app.add_diary_log(
-            user_id=self.current_user_id,
-            date=date_str,
-            title=title,
-            entry=entry
-        )
+        res = self.diary_app.add_diary_log(user_id=self.current_user_id, date=date_str, title=title, entry=entry)
 
-        alerts = res.get("alerts", [])
-        if alerts:
-            messagebox.showwarning("Keyword Alerts", "\n".join(alerts))
+        if res.get("alerts"):
+            messagebox.showwarning("Keyword Alerts", "\n".join(res.get("alerts", [])))
 
         if res.get("success"):
             self.result_label.config(text="Entry added successfully!", fg="green")
-            self._save_mood(mood_rating, entry)
             self.load_entries()
         else:
             self.result_label.config(text=res.get("error", "Failed to add entry"), fg="red")
 
     def update_entry(self):
-        if self.current_user_id is None or not self.selected_log_id:
+        if not self.current_user_id or not self.selected_log_id:
             messagebox.showerror("Error", "Login and select an entry first.")
             return
 
-        update_title = self.title_var.get().strip()
-        update_text = self.entry_text.get("1.0", tk.END).strip()
-
+        title = self.title_var.get().strip()
+        entry = self.entry_text.get("1.0", tk.END).strip()
         try:
             mood_rating = int(self.mood_var.get())
             if not (1 <= mood_rating <= 10):
                 raise ValueError
         except ValueError:
-            messagebox.showerror("Invalid Mood", "Please enter a valid mood rating (1–10).")
+            messagebox.showerror("Invalid Mood", "Mood must be 1–10")
             return
 
-        res = self.diary_app.update_diary_log(
-            log_id=self.selected_log_id,
-            update_title=update_title if update_title else None,
-            update_entry=update_text if update_text else None
-        )
-
-        alerts = res.get("alerts", [])
-        if alerts:
-            messagebox.showwarning("Keyword Alerts", "\n".join(alerts))
+        res = self.diary_app.update_diary_log(log_id=self.selected_log_id,
+                                              update_title=title or None,
+                                              update_entry=entry or None)
+        if res.get("alerts"):
+            messagebox.showwarning("Keyword Alerts", "\n".join(res.get("alerts", [])))
 
         if res.get("success"):
             self.result_label.config(text="Entry updated successfully!", fg="green")
-            self._save_mood(mood_rating, update_text)
             self.load_entries()
         else:
             self.result_label.config(text=res.get("error", "Failed to update entry"), fg="red")
 
     def delete_entry(self):
-        if self.current_user_id is None or not self.selected_log_id:
+        if not self.current_user_id or not self.selected_log_id:
             messagebox.showerror("Error", "Login and select an entry first.")
             return
 
@@ -415,20 +410,6 @@ class WellnessUI(tk.Tk):
             self.load_entries()
         else:
             self.result_label.config(text=res.get("error", "Failed to delete entry"), fg="red")
-
-    # --- Mood Saving Helper ---
-    def _save_mood(self, mood_rating, entry_text):
-        try:
-            from source_code.system_features.data_analysis import create_mood_log
-            from source_code.core_services.diary_utils import BrightHavenDB
-
-            db = BrightHavenDB()
-            log = create_mood_log(mood_rating, user_id=self.current_user_id)
-            query = "INSERT INTO mood_logs (timestamp, mood_rating, keywords, user_id) VALUES (%s, %s, %s, %s)"
-            params = (log["timestamp"], log["rating"], log["keywords"], log["user_id"])
-            db.db_query(query, params)
-        except Exception as e:
-            messagebox.showerror("Mood Log Error", f"Could not save mood: {e}")
     # ------------------- Mood Tracker -------------------
     def open_mood_tracker(self):
         import tkinter.ttk as ttk
@@ -439,6 +420,8 @@ class WellnessUI(tk.Tk):
         results = run_data_analysis(self.current_user_id)
         graph_dates = results.get("graph_dates", [])
         graph_averages = results.get("graph_averages", [])
+        monthly_dates = results.get("monthly_dates", [])
+        monthly_averages = results.get("monthly_averages", [])
         history_logs = results.get("history", [])
 
         # --- Mood Tracker Header ---
@@ -463,7 +446,7 @@ class WellnessUI(tk.Tk):
                 elif timeframe_var.get() == "30 Days":
                     visualiser.last_thirty_days(graph_dates, graph_averages)
                 elif timeframe_var.get() == "12 Months":
-                    visualiser.plot_monthly_average(graph_dates, graph_averages)
+                    visualiser.plot_monthly_average(monthly_dates, monthly_averages)
             except ValueError as e:
                 tk.Label(self.content, text=f"Mood data exists but could not be plotted: {e}",
                          font=("Helvetica", 14), bg=theme["content_bg"], fg=theme["text_fg"]).pack(expand=True)
