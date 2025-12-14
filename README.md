@@ -36,6 +36,17 @@ Activity recommendations and motivational quotes can be provided to users upon r
 3. Navigate to the ‘source_code/’ folder.
 4. Run ‘main.py’ to run the GUI.
 
+**Demo - Running fake data**
+
+To demo all functionalities immediately (for the first time), you will need to insert fake data into the SQL database. This will allow you to demo functions that would otherwise take a large collection of data to use (e.g., plotting monthly averages).
+A text file of fake data to insert has been provided in Demo_Data.txt. 
+
+Steps to use:
+* Copy this text into the SQL script, but do not run it yet. 
+* Run the app as described above in **Running the Project**.
+* You will need to register a user, as this will generate a user with the id of "1" --> this is **essential** to have before running the INSERT INTO SQL query.
+* The INSERT INTO query can now be run as a user of id "1" now exists --> this will populate your database with data ready to be used.
+
 
 
 ## Project structure
