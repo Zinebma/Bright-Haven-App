@@ -727,9 +727,22 @@ class WellnessUI(tk.Tk):
                 result_label.config(text="Login required to save quotes!", fg="red")
                 return
 
-            quote = quote_label.cget("text")
+            quote = quote_label.cget("text").strip()
+
+            # Prevent saving multiple quotes or info messages
             if not quote:
                 result_label.config(text="No quote to save!", fg="red")
+                return
+            if "\n\n" in quote:
+                result_label.config(text="Cannot save while viewing saved quotes.", fg="red")
+                return
+            bad_prefixes = [
+                "Login required",
+                "No saved quotes yet.",
+                "Error fetching quote:",
+            ]
+            if any(quote.startswith(p) for p in bad_prefixes):
+                result_label.config(text="This text is not a quote to save.", fg="red")
                 return
 
             # Safely load existing JSON
@@ -743,12 +756,13 @@ class WellnessUI(tk.Tk):
             if user_id_str not in all_quotes:
                 all_quotes[user_id_str] = []
 
+            # Avoid duplicates
             if quote in all_quotes[user_id_str]:
                 result_label.config(text="Quote already saved!", fg="orange")
                 return
 
+            # Save new quote
             all_quotes[user_id_str].append(quote)
-
             with open(self.motivation_file, "w") as f:
                 json.dump(all_quotes, f, indent=2)
 
