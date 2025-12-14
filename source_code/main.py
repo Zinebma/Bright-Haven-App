@@ -511,7 +511,10 @@ class WellnessUI(tk.Tk):
         save_btn.pack(pady=5)
 
         def get_activity():
-            print("DEBUG: Get Activity clicked")  # confirm button binding
+            if not self.current_user_id:
+                result_label.config(text="Please log in to get activity suggestions.")
+                return
+
             try:
                 rating = int(mood_var.get())
                 if rating < 1 or rating > 10:
