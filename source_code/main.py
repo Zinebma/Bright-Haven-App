@@ -280,13 +280,14 @@ class WellnessUI(tk.Tk):
                     "date": item.get("date") or "",
                     "mood": item.get("mood") or ""
                 })
-            elif isinstance(item, (list, tuple)) and len(item) >= 5:
+            elif isinstance(item, (list, tuple)) and len(item) >= 6:
                 normalized.append({
                     "id": item[0],
                     "user_id": item[1],
                     "title": item[2] or "",
                     "entry": item[3] or "",
-                    "date": item[4] or ""
+                    "date": item[4] or "",
+                    "mood": item[5]
                 })
 
         user_logs = [log for log in normalized if str(log["user_id"]) == str(self.current_user_id)]
@@ -341,6 +342,7 @@ class WellnessUI(tk.Tk):
         if found:
             self.title_var.set(found.get("title", ""))
             self.entry_text.delete("1.0", tk.END)
+            self.mood_var.set(found.get("mood", ""))
             self.entry_text.insert(tk.END, found.get("entry", ""))
 
     def add_entry(self):
@@ -372,6 +374,10 @@ class WellnessUI(tk.Tk):
 
         if res.get("success"):
             self.result_label.config(text="Entry added successfully!", fg="green")
+            self.title_var.set("")
+            self.entry_text.delete("1.0", tk.END)
+            self.mood_var.set("")  # ← HERE
+            self.selected_log_id = None
             self.load_entries()
         else:
             self.result_label.config(text=res.get("error", "Failed to add entry"), fg="red")
@@ -391,14 +397,21 @@ class WellnessUI(tk.Tk):
             messagebox.showerror("Invalid Mood", "Mood must be 1–10")
             return
 
-        res = self.diary_app.update_diary_log(log_id=self.selected_log_id,
-                                              update_title=title or None,
-                                              update_entry=entry or None)
+        res = self.diary_app.update_diary_log(
+            log_id=self.selected_log_id,
+            update_title=title or None,
+            update_entry=entry or None,
+            update_mood=mood_rating
+        )
         if res.get("alerts"):
             messagebox.showwarning("Keyword Alerts", "\n".join(res.get("alerts", [])))
 
         if res.get("success"):
             self.result_label.config(text="Entry updated successfully!", fg="green")
+            self.title_var.set("")
+            self.entry_text.delete("1.0", tk.END)
+            self.mood_var.set("")  # ← HERE
+            self.selected_log_id = None
             self.load_entries()
         else:
             self.result_label.config(text=res.get("error", "Failed to update entry"), fg="red")
