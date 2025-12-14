@@ -1,6 +1,7 @@
 import tkinter as tk
 import requests
 from tkinter import messagebox
+from datetime import datetime
 from source_code.system_features.data_analysis import run_data_analysis
 from source_code.system_features.data_visualisation import MoodVisualisation
 from source_code.features.activity_recommender import ActivityRecommender
@@ -416,6 +417,8 @@ class WellnessUI(tk.Tk):
             self.result_label.config(text=res.get("error", "Failed to delete entry"), fg="red")
 
     # ------------------- Mood Tracker -------------------
+    from datetime import datetime
+
     def open_mood_tracker(self):
         theme = self.theme
         for widget in self.content.winfo_children():
@@ -425,26 +428,62 @@ class WellnessUI(tk.Tk):
         graph_dates = results.get("graph_dates", [])
         graph_averages = results.get("graph_averages", [])
 
-        if not graph_dates or not graph_averages:
+        # Convert strings to datetime.date objects
+        clean_dates = []
+        clean_moods = []
+        for d, m in zip(graph_dates, graph_averages):
+            try:
+                if isinstance(d, str):
+                    d = datetime.strptime(d, "%Y-%m-%d").date()
+                clean_dates.append(d)
+                clean_moods.append(float(m))
+            except Exception as e:
+                print("Skipping bad row:", d, m, e)
+
+        if not clean_dates or not clean_moods:
             tk.Label(self.content, text="No mood data available.", font=("Helvetica", 14),
                      bg=theme["content_bg"], fg=theme["text_fg"]).pack(expand=True)
             return
 
         tk.Label(self.content, text="Mood Tracker", font=("Helvetica", 20, "bold"),
                  bg=theme["content_bg"], fg=theme["text_fg"], pady=10).pack()
+
         visualiser = MoodVisualisation()
         try:
-            visualiser.last_thirty_days(graph_dates, graph_averages)
-        except ValueError:
-            tk.Label(self.content, text="Mood data exists but could not be plotted.", font=("Helvetica", 14),
+            visualiser.last_thirty_days(clean_dates, clean_moods)
+        except ValueError as e:
+            tk.Label(self.content, text=f"Mood data exists but could not be plotted: {e}", font=("Helvetica", 14),
                      bg=theme["content_bg"], fg=theme["text_fg"]).pack(expand=True)
 
     def run_data_analysis(user_id):
         try:
+            query = """
+                SELECT log_date, AVG(mood_score) as avg_mood
+                FROM bh_diary
+                WHERE user_id = %s
+                GROUP BY log_date
+                ORDER BY log_date DESC
+                LIMIT 30
+            """
             rows = db.get_all_logs(query, (user_id,))
         except mysql.connector.errors.ProgrammingError:
-            # Table doesn't exist yet
             return {"graph_dates": [], "graph_averages": []}
+
+        graph_dates = []
+        graph_averages = []
+
+        for row in rows:
+            # Convert SQL date string to datetime.date
+            if isinstance(row[0], str):
+                d = datetime.strptime(row[0], "%Y-%m-%d").date()
+            else:
+                d = row[0]
+            graph_dates.append(d)
+
+            # Convert mood to float
+            graph_averages.append(float(row[1]))
+
+        return {"graph_dates": graph_dates[::-1], "graph_averages": graph_averages[::-1]}
 
     # ------------------- Activity Recommender -------------------
     def open_activity_recommender(self):
@@ -472,18 +511,38 @@ class WellnessUI(tk.Tk):
         save_btn.pack(pady=5)
 
         def get_activity():
+            print("DEBUG: Get Activity clicked")  # confirm button binding
             try:
                 rating = int(mood_var.get())
                 if rating < 1 or rating > 10:
                     result_label.config(text="Please enter a number between 1 and 10.")
                     return
+
+                # --- Save mood rating into mood_logs ---
+                from source_code.system_features.data_analysis import create_mood_log
+                from source_code.core_services.diary_utils import BrightHavenDB
+                db = BrightHavenDB()
+
+                log = create_mood_log(rating, user_id=self.current_user_id)
+                try:
+                    query = "INSERT INTO mood_logs (timestamp, mood_rating, keywords, user_id) VALUES (%s, %s, %s, %s)"
+                    params = (log["timestamp"], log["rating"], log["keywords"], log["user_id"])
+                    db.db_query(query, params)
+                    print("DEBUG: Mood log saved", params)
+                except Exception as e:
+                    result_label.config(text=f"Error saving mood log: {e}")
+                    return  # stop here if DB insert fails
+
+                # --- Suggest activity ---
                 activity = self.recommender.suggest_for_mood(rating)
                 result_label.config(text=f"Suggested: {activity['activity']} ({activity['type']})")
 
                 def save_activity():
-                    self.recommender.save_activity(user_id=self.current_user_id,
-                                                   activity=activity,
-                                                   favourite=fav_var.get())
+                    self.recommender.save_activity(
+                        user_id=self.current_user_id,
+                        activity=activity,
+                        favourite=fav_var.get()
+                    )
                     result_label.config(text=f"Saved: {activity['activity']}")
                     save_btn.config(state="disabled")
 
