@@ -74,7 +74,7 @@ class DiaryApp:
             }
 
     # function to add a new diary log
-    def add_diary_log(self, user_id: int, date: str, title: str, entry: str):
+    def add_diary_log(self, user_id: int, date: str, title: str, entry: str, mood: int = None):
         # keyword trigger system
         alerts = self.trigger_system.keyword_triggers(entry)
 
@@ -82,8 +82,12 @@ class DiaryApp:
             "user_id": user_id,
             "date": date,
             "title": title,
-            "entry": entry
+            "entry": entry,
+            "mood" : mood
         }
+
+        if mood is None:
+            new_entry.pop("mood")
 
         url = f"http://127.0.0.1:5000/addentry"
         try:
@@ -110,7 +114,7 @@ class DiaryApp:
             }
 
     # function for user to update existing logs
-    def update_diary_log(self,log_id,update_date=None,update_title=None,update_entry=None):
+    def update_diary_log(self,log_id,update_date=None,update_title=None,update_entry=None,update_mood=None):
 
         updated_log = {"id": log_id}
         all_text_in_updated = ""
@@ -123,6 +127,8 @@ class DiaryApp:
         if update_entry:
             updated_log["new_entry"] = update_entry
             all_text_in_updated += " " + update_entry
+        if update_mood is not None:
+            updated_log["new_mood"] = update_mood
 
         # keyword trigger system 
         alerts = []
