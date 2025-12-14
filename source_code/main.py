@@ -346,20 +346,42 @@ class WellnessUI(tk.Tk):
             messagebox.showerror("Login Required", "You must be logged in to add entries.")
             return
 
-        entry_date = datetime.today().date()  # Automatically use current date
+        entry_date = datetime.today().date()
         title = self.title_var.get().strip()
         entry = self.entry_text.get("1.0", tk.END).strip()
 
-        res = self.diary_app.add_diary_log(self.current_user_id, str(entry_date), title, entry)
+        # --- Validate mood first ---
+        try:
+            mood_rating = int(self.mood_var.get())
+            if not (1 <= mood_rating <= 10):
+                raise ValueError
+        except ValueError:
+            messagebox.showerror("Invalid Mood", "Please enter a valid mood rating (1–10).")
+            return  # Stop if mood is invalid
 
-        if res.get("success"):
-            self.result_label.config(text="Entry added successfully!", fg="green")
-            self.load_entries()
-            alerts = res.get("alerts") or []
-            if alerts:
-                messagebox.showwarning("Support information", "\n\n".join(alerts))
-        else:
+        # --- Add diary entry ---
+        res = self.diary_app.add_diary_log(self.current_user_id, str(entry_date), title, entry)
+        if not res.get("success"):
             self.result_label.config(text=res.get("error", "Failed to add entry"), fg="red")
+            return
+
+        self.result_label.config(text="Entry added successfully!", fg="green")
+        self.load_entries()
+
+        # --- Save mood ---
+        try:
+            from source_code.system_features.data_analysis import create_mood_log
+            from source_code.core_services.diary_utils import BrightHavenDB
+
+            db = BrightHavenDB()
+            log = create_mood_log(mood_rating, user_id=self.current_user_id)
+
+            query = "INSERT INTO mood_logs (timestamp, mood_rating, keywords, user_id) VALUES (%s, %s, %s, %s)"
+            params = (log["timestamp"], log["rating"], log["keywords"], log["user_id"])
+            db.db_query(query, params)
+            print("DEBUG: Mood log saved", params)
+        except Exception as e:
+            messagebox.showerror("Mood Log Error", f"Could not save mood: {e}")
 
     def update_entry(self):
         if self.current_user_id is None:
@@ -370,9 +392,19 @@ class WellnessUI(tk.Tk):
             messagebox.showerror("Error", "Select an entry to update.")
             return
 
+        # --- Validate mood first ---
+        try:
+            mood_rating = int(self.mood_var.get())
+            if not (1 <= mood_rating <= 10):
+                raise ValueError
+        except ValueError:
+            messagebox.showerror("Invalid Mood", "Please enter a valid mood rating (1–10).")
+            return  # Stop if mood is invalid
+
         update_title = self.title_var.get().strip()
         update_text = self.entry_text.get("1.0", tk.END).strip()
 
+        # --- Update diary entry ---
         res = self.diary_app.update_diary_log(
             self.selected_log_id,
             update_title=update_title if update_title else None,
@@ -384,6 +416,22 @@ class WellnessUI(tk.Tk):
             self.load_entries()
         else:
             self.result_label.config(text=res.get("error", "Failed to update entry"), fg="red")
+            return
+
+        # --- Update mood ---
+        try:
+            from source_code.system_features.data_analysis import create_mood_log
+            from source_code.core_services.diary_utils import BrightHavenDB
+
+            db = BrightHavenDB()
+            log = create_mood_log(mood_rating, user_id=self.current_user_id)
+
+            query = "INSERT INTO mood_logs (timestamp, mood_rating, keywords, user_id) VALUES (%s, %s, %s, %s)"
+            params = (log["timestamp"], log["rating"], log["keywords"], log["user_id"])
+            db.db_query(query, params)
+            print("DEBUG: Mood log updated", params)
+        except Exception as e:
+            messagebox.showerror("Mood Log Error", f"Could not save mood: {e}")
 
     def delete_entry(self):
         if self.current_user_id is None:
@@ -494,55 +542,63 @@ class WellnessUI(tk.Tk):
         for widget in self.content.winfo_children():
             widget.destroy()
 
-        tk.Label(self.content, text="Activity Recommender", font=("Helvetica", 20, "bold"),
-                 bg=theme["content_bg"], fg=theme["text_fg"], pady=10).pack()
-
-        tk.Label(self.content, text="Enter your mood rating (1–10):", font=("Helvetica", 14),
-                 bg=theme["content_bg"], fg=theme["text_fg"]).pack(pady=5)
-        mood_var = tk.StringVar()
-        tk.Entry(self.content, textvariable=mood_var).pack(pady=5)
+        tk.Label(
+            self.content, text="Activity Recommender", font=("Helvetica", 20, "bold"),
+            bg=theme["content_bg"], fg=theme["text_fg"], pady=10
+        ).pack()
 
         fav_var = tk.BooleanVar()
-        tk.Checkbutton(self.content, text="Mark as favourite", variable=fav_var,
-                       bg=theme["content_bg"], fg=theme["text_fg"]).pack(pady=5)
+        tk.Checkbutton(
+            self.content, text="Mark as favourite", variable=fav_var,
+            bg=theme["content_bg"], fg=theme["text_fg"]
+        ).pack(pady=5)
 
-        result_label = tk.Label(self.content, text="", font=("Helvetica", 14),
-                                bg=theme["content_bg"], fg=theme["text_fg"])
+        result_label = tk.Label(
+            self.content, text="", font=("Helvetica", 14),
+            bg=theme["content_bg"], fg=theme["text_fg"], wraplength=700, justify="left"
+        )
         result_label.pack(pady=10)
 
-        save_btn = tk.Button(self.content, text="Save Activity", state="disabled", **self.button_style)
+        save_btn = tk.Button(
+            self.content, text="Save Activity", state="disabled", **self.button_style
+        )
         save_btn.pack(pady=5)
 
+        # --- Function to get activity ---
         def get_activity():
             if not self.current_user_id:
                 result_label.config(text="Please log in to get activity suggestions.")
                 return
 
             try:
-                rating = int(mood_var.get())
-                if rating < 1 or rating > 10:
-                    result_label.config(text="Please enter a number between 1 and 10.")
+                from source_code.core_services.diary_utils import BrightHavenDB
+
+
+                db = BrightHavenDB()
+                query = """
+                    SELECT mood_rating, timestamp
+                    FROM mood_logs
+                    WHERE user_id = %s
+                    ORDER BY timestamp DESC
+                    LIMIT 1
+                """
+                rows = db.get_all_logs(query, (self.current_user_id,))
+                if not rows:
+                    result_label.config(text="No mood logs found. Log your mood first!")
                     return
 
-                # --- Save mood rating into mood_logs ---
-                from source_code.system_features.data_analysis import create_mood_log
-                from source_code.core_services.diary_utils import BrightHavenDB
-                db = BrightHavenDB()
+                latest_mood = rows[0][0]
+                if not (1 <= latest_mood <= 10):
+                    result_label.config(text="Latest mood log is invalid.")
+                    return
 
-                log = create_mood_log(rating, user_id=self.current_user_id)
-                try:
-                    query = "INSERT INTO mood_logs (timestamp, mood_rating, keywords, user_id) VALUES (%s, %s, %s, %s)"
-                    params = (log["timestamp"], log["rating"], log["keywords"], log["user_id"])
-                    db.db_query(query, params)
-                    print("DEBUG: Mood log saved", params)
-                except Exception as e:
-                    result_label.config(text=f"Error saving mood log: {e}")
-                    return  # stop here if DB insert fails
+                # Suggest activity
+                activity = self.recommender.suggest_for_mood(latest_mood)
+                result_label.config(
+                    text=f"Your latest mood: {latest_mood}\nSuggested: {activity['activity']} ({activity['type']})"
+                )
 
-                # --- Suggest activity ---
-                activity = self.recommender.suggest_for_mood(rating)
-                result_label.config(text=f"Suggested: {activity['activity']} ({activity['type']})")
-
+                # Save activity
                 def save_activity():
                     self.recommender.save_activity(
                         user_id=self.current_user_id,
@@ -554,10 +610,13 @@ class WellnessUI(tk.Tk):
 
                 save_btn.config(state="normal", command=save_activity)
 
-            except ValueError:
-                result_label.config(text="Please enter a valid number between 1 and 10.")
+            except Exception as e:
+                result_label.config(text=f"Error fetching mood: {e}")
 
-        tk.Button(self.content, text="Get Activity", command=get_activity, **self.button_style).pack(pady=5)
+        # --- Add buttons ---
+        tk.Button(
+            self.content, text="Get Activity", command=get_activity, **self.button_style
+        ).pack(pady=5)
 
         def view_saved():
             saved = self.recommender.view_saved(self.current_user_id)
@@ -566,7 +625,9 @@ class WellnessUI(tk.Tk):
                               for a in saved]) or "No saved activities yet."
             result_label.config(text=text)
 
-        tk.Button(self.content, text="View Saved Activities", command=view_saved, **self.button_style).pack(pady=5)
+        tk.Button(
+            self.content, text="View Saved Activities", command=view_saved, **self.button_style
+        ).pack(pady=5)
 
     # ------------------- Motivation Feature -------------------
     def open_motivation_feature(self):
