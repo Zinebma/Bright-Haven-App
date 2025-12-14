@@ -41,7 +41,7 @@ class BrightHavenDiaryAPI:
             if not user_id or not entry:
                 return jsonify({"Error": "user_id and entry are required"}), 400
 
-        # Build query dynamically based on provided fields
+            # Build query dynamically based on provided fields
             query_parts = ["user_id", "log_text"]
             params = [user_id, entry]
 
@@ -52,6 +52,7 @@ class BrightHavenDiaryAPI:
                 query_parts.append("log_title")
                 params.append(title)
             if mood is not None:
+                mood = int(mood)
                 query_parts.append("mood")
                 params.append(mood)
 
@@ -77,7 +78,7 @@ class BrightHavenDiaryAPI:
         def update_log():
             data = request.get_json()
             
-            log_id = data.get("id")
+            log_id = data.get("id") or data.get("id")
             new_date = data.get("new_date")
             new_title = data.get("new_title")
             new_entry = data.get("new_entry")
@@ -86,9 +87,10 @@ class BrightHavenDiaryAPI:
             if not log_id:
                 return{"Error": "Log ID is required."}, 400
             
-            row = db.get_all_logs("SELECT user_id, mood, log_title FROM bh_diary WHERE log_id = %s", (log_id))
+            row = db.get_all_logs("SELECT user_id, mood, log_title FROM bh_diary WHERE log_id = %s", (log_id,))
             if not row:
                 return {"Error": "Log not found."}, 400
+            
             db_user_id, old_mood, old_title = row[0]
             
             # holder for information user gives
@@ -106,8 +108,10 @@ class BrightHavenDiaryAPI:
                 updates.append("log_text = %s")
                 params.append(new_entry)
             if new_mood is not None:
+                new_mood = int(new_mood)
                 updates.append("mood = %s")
                 params.append(new_mood)
+
             if not updates:
                 return{"Error": "No fields to update"}, 400
 
@@ -120,7 +124,7 @@ class BrightHavenDiaryAPI:
                 db.db_query(query, params)
 
                 if new_mood is not None:
-                    if old_mood is None or int(new_mood) != int(old_mood):
+                    if new_mood is not None and (old_mood is None or new_mood != old_mood):
                         keywords = new_title if new_title else old_title
                         save_mood_log(db_user_id, int(new_mood), keywords=keywords)
                         
