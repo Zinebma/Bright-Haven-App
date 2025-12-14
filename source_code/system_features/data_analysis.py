@@ -248,16 +248,23 @@ def run_data_analysis(user_id: int):
     # Converting tuples to dictionaries (the helper)
     mood_logs = tuples_to_dict(rows)
 
-    # Using data analysis functions
+# Using data analysis functions
     daily_summaries = summarise_daily_mood(mood_logs)
     weekly_summaries = summarise_weekly_mood(mood_logs)
     monthly_summaries = summarise_monthly_mood(mood_logs)
 
-    # Building time series for graphs
+    # Daily time-series (for 7-day / 30-day graphs)
     graph_dates, graph_averages = build_time_series(daily_summaries)
 
+    # Monthly time-series (for 12-month graph)
+    monthly_dates, monthly_averages = build_time_series(monthly_summaries)
 
-    # Get view history logs for display
+    # Keep only the last 12 months
+    if len(monthly_dates) > 12:
+        monthly_dates = monthly_dates[-12:]
+        monthly_averages = monthly_averages[-12:]
+
+    # Get view-history logs for display
     history_rows = slice_logs_for_display(mood_logs)
 
     return {
@@ -266,7 +273,11 @@ def run_data_analysis(user_id: int):
         "monthly": monthly_summaries,
         "graph_dates": graph_dates,
         "graph_averages": graph_averages,
+        "monthly_dates": monthly_dates,
+        "monthly_averages": monthly_averages,
         "history": history_rows,
     }
+
+
 
 
