@@ -1,5 +1,6 @@
 from flask import Flask, jsonify, request
 from diary_utils import BrightHavenDB
+from config.db_utils import save_mood_log
 
 db = BrightHavenDB()
 
@@ -60,8 +61,13 @@ class BrightHavenDiaryAPI:
                 
             try:
                 db.db_query(query, params)
+
+                if mood is not None:
+                    save_mood_log(user_id, int(mood), keywords=title)
+
                 if hasattr(db, "conn") and db.conn:
                     db.conn.commit()
+
                 return jsonify({"message": "Diary log added successfully!"}), 200
             except Exception as e:
                 return jsonify({"Error": "Something wrong occured with BrightHaven...", "details": str(e)}), 500
@@ -79,6 +85,11 @@ class BrightHavenDiaryAPI:
 
             if not log_id:
                 return{"Error": "Log ID is required."}, 400
+            
+            row = db.get_all_logs("SELECT user_id, mood, log_title FROM bh_diary WHERE log_id = %s", (log_id))
+            if not row:
+                return {"Error": "Log not found."}, 400
+            db_user_id, old_mood, old_title = row[0]
             
             # holder for information user gives
             updates = []
@@ -107,6 +118,12 @@ class BrightHavenDiaryAPI:
 
             try:
                 db.db_query(query, params)
+
+                if new_mood is not None:
+                    if old_mood is None or int(new_mood) != int(old_mood):
+                        keywords = new_title if new_title else old_title
+                        save_mood_log(db_user_id, int(new_mood), keywords=keywords)
+                        
                 return{"Message": "Diary entry updates successfully!"}, 200
             except Exception as e:
                 return{"Error": str(e)}, 500
