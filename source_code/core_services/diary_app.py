@@ -58,6 +58,10 @@ class BrightHavenDiaryAPI:
                 
             try:
                 db.db_query(query, params)
+                if hasattr(db, "conn"):
+                    db.conn.commit()
+                if hasattr(db, "conn") and db.conn:
+                    db.conn.commit()
                 return jsonify({"message": "Diary log added successfully!"})
             except Exception:
                 return jsonify({"Error": "Something wrong occured with BrightHaven..."}, 500)
