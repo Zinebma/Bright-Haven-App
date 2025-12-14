@@ -37,34 +37,34 @@ class BrightHavenDiaryAPI:
             entry = data.get("entry")
             mood = data.get("mood")
 
-            #if user gives no date, no title
-            if (not date or date == "") and (not title or title == ""):
-                query = "INSERT INTO bh_diary (user_id, log_text, mood) VALUES (%s, %s, %s)"
-                params = (user_id, entry, mood)
+            if not user_id or not entry:
+                return jsonify({"Error": "user_id and entry are required"}), 400
 
-            #if user gives date, no title
-            elif title == "" or title is None:
-                query = "INSERT INTO bh_diary (user_id, log_date, log_text, mood) VALUES (%s, %s, %s, %s)"
-                params = (user_id, date, entry, mood)
+        # Build query dynamically based on provided fields
+            query_parts = ["user_id", "log_text"]
+            params = [user_id, entry]
 
-            #if user gives no date, title
-            elif date == "" or date is None:
-                query = "INSERT INTO bh_diary (user_id, log_title, log_text, mood) VALUES (%s, %s, %s, %s)"
-                params = (user_id, title, entry, mood)
-            #if user gives all
-            else: 
-                query = "INSERT INTO bh_diary (user_id, log_date, log_title, log_text, mood) VALUES(%s, %s, %s, %s, %s)"
-                params = (user_id, date, title, entry, mood)
+            if date:
+                query_parts.append("log_date")
+                params.append(date)
+            if title:
+                query_parts.append("log_title")
+                params.append(title)
+            if mood is not None:
+                query_parts.append("mood")
+                params.append(mood)
+
+            columns = ", ".join(query_parts)
+            placeholders = ", ".join(["%s"] * len(params))
+            query = f"INSERT INTO bh_diary ({columns}) VALUES ({placeholders})"    
                 
             try:
                 db.db_query(query, params)
-                if hasattr(db, "conn"):
-                    db.conn.commit()
                 if hasattr(db, "conn") and db.conn:
                     db.conn.commit()
-                return jsonify({"message": "Diary log added successfully!"})
-            except Exception:
-                return jsonify({"Error": "Something wrong occured with BrightHaven..."}, 500)
+                return jsonify({"message": "Diary log added successfully!"}), 200
+            except Exception as e:
+                return jsonify({"Error": "Something wrong occured with BrightHaven...", "details": str(e)}), 500
     
         # endpoint to update existing diary logs
         @self.app.route("/updateentry", methods=["PUT"])
