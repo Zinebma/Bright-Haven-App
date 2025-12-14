@@ -1,4 +1,5 @@
 import tkinter as tk
+import tkinter.ttk as ttk
 import requests
 import json
 import os
@@ -16,7 +17,7 @@ class WellnessUI(tk.Tk):
         super().__init__()
         self.current_user_id = None  # No user logged in initially
         self.recommender = ActivityRecommender()
-        self.title("Mind Haven")
+        self.title("Bright Haven")
         self.geometry("1500x1000")
         self.configure(bg="#f0f4f8")
 
@@ -24,8 +25,7 @@ class WellnessUI(tk.Tk):
         self.diary_app = DiaryApp()
         self.selected_log_id = None
 
-
-        # Themes
+        # ------------------- Themes -------------------
         self.themes = {
             "Mystic Orchid": {"sidebar_bg": "#5e3a63", "button_bg": "#b388c9", "content_bg": "white",
                               "text_fg": "#5e3a63", "active_bg": "#7a4a7a", "active_fg": "white"},
@@ -37,20 +37,21 @@ class WellnessUI(tk.Tk):
                               "text_fg": "#5A2E36", "active_bg": "#D98BA5", "active_fg": "white"},
             "Tranquility": {"sidebar_bg": "#2C6975", "button_bg": "#68B0AB", "content_bg": "#EAF6F6",
                             "text_fg": "#144552", "active_bg": "#3a7d85", "active_fg": "white"},
-            "Midnight Calm": {"sidebar_bg": "#2D3142", "button_bg": "#4F5D75", "content_bg": "#EAE8FF",
-                              "text_fg": "#1B1B2F", "active_bg": "#3a4055", "active_fg": "white"},
             "Mint Fresh": {"sidebar_bg": "#3D7068", "button_bg": "#A3D9A5", "content_bg": "#F6FFF8",
                            "text_fg": "#2E4A3F", "active_bg": "#7bbf85", "active_fg": "white"},
         }
-
         self.current_theme = "Mystic Orchid"
         self.theme = self.themes[self.current_theme]
 
-        # Sidebar
+        # ------------------- TTK Style -------------------
+        self.style = ttk.Style(self)
+        self.style.theme_use("clam")  # Required to allow custom colors
+
+        # ------------------- Sidebar -------------------
         self.sidebar = tk.Frame(self, bg=self.theme["sidebar_bg"], width=200)
         self.sidebar.pack(side="left", fill="y")
 
-        # Content
+        # Content frame
         self.content = tk.Frame(self, bg=self.theme["content_bg"])
         self.content.pack(side="right", expand=True, fill="both")
 
@@ -75,7 +76,6 @@ class WellnessUI(tk.Tk):
             ("Motivation Feature 💡", "Motivation Feature"),
             ("Close App ❌", "Close App")
         ]
-
         for text, feature in features:
             if feature == "User Login":
                 action = self.open_login
@@ -106,11 +106,77 @@ class WellnessUI(tk.Tk):
         self.theme_menu = tk.OptionMenu(self.sidebar, self.theme_var, *self.themes.keys(), command=self.change_theme)
         self.theme_menu.config(font=("Helvetica", 12), bg=self.theme["button_bg"], fg="white",
                                activebackground=self.theme["sidebar_bg"])
-        self.theme_menu["menu"].config(bg="white")
+        self.theme_menu["menu"].config(bg="white", fg=self.theme["text_fg"])
         self.theme_menu.pack(pady=5)
 
         # Show welcome
         self.show_welcome()
+
+    # ------------------- Theme Change -------------------
+    def change_theme(self, selected_theme):
+        self.current_theme = selected_theme
+        self.theme = self.themes[selected_theme]
+
+        # Sidebar + labels
+        self.sidebar.config(bg=self.theme["sidebar_bg"])
+        self.title_label.config(bg=self.theme["sidebar_bg"])
+        self.theme_label.config(bg=self.theme["sidebar_bg"])
+
+        # Sidebar buttons
+        for btn in self.feature_buttons:
+            btn.config(
+                bg=self.theme["button_bg"],
+                fg="white",
+                activebackground=self.theme["active_bg"],
+                activeforeground=self.theme["active_fg"]
+            )
+
+        # Content area
+        self.content.config(bg=self.theme["content_bg"])
+
+        # OptionMenu colors
+        self.theme_menu.config(
+            bg=self.theme["button_bg"],
+            fg="white",
+            activebackground=self.theme["active_bg"]
+        )
+        self.theme_menu["menu"].config(bg="white", fg=self.theme["text_fg"])
+
+        # TTK widgets (Treeview)
+        self.style.configure(
+            "Treeview",
+            background=self.theme["content_bg"],
+            fieldbackground=self.theme["content_bg"],
+            foreground=self.theme["text_fg"],
+            rowheight=28
+        )
+        self.style.configure(
+            "Treeview.Heading",
+            background=self.theme["button_bg"],
+            foreground="white",
+            font=("Helvetica", 11, "bold")
+        )
+        self.style.map(
+            "Treeview",
+            background=[("selected", self.theme["active_bg"])],
+            foreground=[("selected", "white")]
+        )
+
+        # Redraw current page safely
+        self.show_welcome()
+
+    # ------------------- Placeholder -------------------
+    def show_welcome(self):
+        for widget in self.content.winfo_children():
+            widget.destroy()
+        tk.Label(self.content, text="Welcome to Bright Haven", font=("Helvetica", 28, "bold"),
+                 bg=self.theme["content_bg"], fg=self.theme["text_fg"], pady=40).pack()
+        tk.Label(self.content, text="Your space for calm, reflection, and wellness.", font=("Helvetica", 16),
+                 bg=self.theme["content_bg"], fg=self.theme["text_fg"], pady=20).pack()
+        tk.Label(self.content, text="Use the menu on the left to explore features like diary logging, "
+                                    "mood tracking, and more.", font=("Helvetica", 14),
+                 bg=self.theme["content_bg"], fg=self.theme["text_fg"], wraplength=600, justify="center", pady=10).pack()
+
 
     # ------------------- Registration -------------------
     def open_register(self):
@@ -361,6 +427,16 @@ class WellnessUI(tk.Tk):
             return
 
         date_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        from source_code.features.diary_main import KeywordTrigger
+
+        # Check for keyword triggers in title + entry
+        kt = KeywordTrigger()
+        combined_text = f"{title} {entry}"
+        alerts = kt.keyword_triggers(combined_text)
+
+        if alerts:
+            messagebox.showwarning("Keyword Alerts", "\n".join(alerts))
+
         res = self.diary_app.add_diary_log(
             user_id=self.current_user_id,
             date=date_str,
@@ -368,9 +444,6 @@ class WellnessUI(tk.Tk):
             entry=entry,
             mood=mood_rating
         )
-
-        if res.get("alerts"):
-            messagebox.showwarning("Keyword Alerts", "\n".join(res.get("alerts", [])))
 
         if res.get("success"):
             self.result_label.config(text="Entry added successfully!", fg="green")
@@ -742,12 +815,57 @@ class WellnessUI(tk.Tk):
     def change_theme(self, selected_theme):
         self.current_theme = selected_theme
         self.theme = self.themes[selected_theme]
+
+        # Sidebar + labels
         self.sidebar.config(bg=self.theme["sidebar_bg"])
         self.title_label.config(bg=self.theme["sidebar_bg"])
         self.theme_label.config(bg=self.theme["sidebar_bg"])
+
+        # Sidebar buttons
         for btn in self.feature_buttons:
-            btn.config(bg=self.theme["button_bg"], activebackground=self.theme["active_bg"])
+            btn.config(
+                bg=self.theme["button_bg"],
+                fg="white",
+                activebackground=self.theme["active_bg"],
+                activeforeground=self.theme["active_fg"]
+            )
+
+        # Content area
         self.content.config(bg=self.theme["content_bg"])
+
+        # OptionMenu button
+        self.theme_menu.config(
+            bg=self.theme["button_bg"],
+            fg="white",
+            activebackground=self.theme["active_bg"],
+            highlightbackground=self.theme["sidebar_bg"],
+            highlightthickness=0
+        )
+
+        # OptionMenu menu items
+        self.theme_menu["menu"].config(bg="white", fg=self.theme["text_fg"])
+
+        # TTK widgets (Treeview)
+        self.style.configure(
+            "Treeview",
+            background=self.theme["content_bg"],
+            fieldbackground=self.theme["content_bg"],
+            foreground=self.theme["text_fg"],
+            rowheight=28
+        )
+        self.style.configure(
+            "Treeview.Heading",
+            background=self.theme["button_bg"],
+            foreground="white",
+            font=("Helvetica", 11, "bold")
+        )
+        self.style.map(
+            "Treeview",
+            background=[("selected", self.theme["active_bg"])],
+            foreground=[("selected", "white")]
+        )
+
+        # Redraw current page safely
         self.show_welcome()
 
 
