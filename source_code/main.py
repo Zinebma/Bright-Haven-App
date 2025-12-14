@@ -211,14 +211,12 @@ class WellnessUI(tk.Tk):
             bg=self.theme["content_bg"], fg=self.theme["text_fg"]
         ).pack()
 
-
-
         self.diary_listbox = tk.Listbox(list_frame, width=45, height=20)
         self.diary_listbox.pack(pady=5)
 
         tk.Label(
             list_frame,
-            text=f"Logged in as User ID: {self.current_user_id}" if self.current_user_id is not None else "Not logged in",
+            text=f"Logged in as User ID: {self.current_user_id}" if self.current_user_id else "Not logged in",
             font=("Helvetica", 12, "italic"),
             bg=self.theme["content_bg"], fg=self.theme["text_fg"]
         ).pack(pady=(0, 10))
@@ -233,7 +231,6 @@ class WellnessUI(tk.Tk):
         tk.Entry(form_frame, textvariable=self.title_var).pack(fill="x")
 
         self.mood_var = tk.StringVar()
-
         tk.Label(form_frame, text="Mood Rating (1–10)", bg=self.theme["content_bg"], fg=self.theme["text_fg"]).pack()
         tk.Entry(form_frame, textvariable=self.mood_var).pack(fill="x")
 
@@ -293,10 +290,7 @@ class WellnessUI(tk.Tk):
             self._last_logs = normalized
             return
 
-        def sort_key(log):
-            return (str(log.get("date") or ""), int(log.get("id") or 0))
-
-        user_logs.sort(key=sort_key)
+        user_logs.sort(key=lambda log: (str(log.get("date") or ""), int(log.get("id") or 0)))
 
         for log in user_logs:
             display_date = log.get("date") or ""
@@ -327,14 +321,12 @@ class WellnessUI(tk.Tk):
 
         found = None
         for item in logs:
-            if isinstance(item, dict):
-                if str(item.get("id")) == str(self.selected_log_id):
-                    found = {"date": item.get("date"), "title": item.get("title"), "entry": item.get("entry")}
-                    break
-            elif isinstance(item, (list, tuple)) and len(item) >= 5:
-                if str(item[0]) == str(self.selected_log_id):
-                    found = {"date": item[4], "title": item[2], "entry": item[3]}
-                    break
+            if isinstance(item, dict) and str(item.get("id")) == str(self.selected_log_id):
+                found = {"date": item.get("date"), "title": item.get("title"), "entry": item.get("entry")}
+                break
+            elif isinstance(item, (list, tuple)) and len(item) >= 5 and str(item[0]) == str(self.selected_log_id):
+                found = {"date": item[4], "title": item[2], "entry": item[3]}
+                break
 
         if found:
             self.title_var.set(found["title"] or "")
@@ -346,11 +338,9 @@ class WellnessUI(tk.Tk):
             messagebox.showerror("Login Required", "You must be logged in to add entries.")
             return
 
-        # Get inputs
         title = self.title_var.get().strip()
         entry = self.entry_text.get("1.0", tk.END).strip()
 
-        # Validate mood
         try:
             mood_rating = int(self.mood_var.get())
             if not (1 <= mood_rating <= 10):
@@ -359,35 +349,33 @@ class WellnessUI(tk.Tk):
             messagebox.showerror("Invalid Mood", "Please enter a valid mood rating (1–10).")
             return
 
-        # Call DiaryApp with only supported arguments
-        res = self.diary_app.add_diary_log(user_id=self.current_user_id, mood=mood_rating)
+        date_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        res = self.diary_app.add_diary_log(
+            user_id=self.current_user_id,
+            date=date_str,
+            title=title,
+            entry=entry
+        )
 
-        if not res.get("success"):
+        alerts = res.get("alerts", [])
+        if alerts:
+            messagebox.showwarning("Keyword Alerts", "\n".join(alerts))
+
+        if res.get("success"):
+            self.result_label.config(text="Entry added successfully!", fg="green")
+            self._save_mood(mood_rating, entry)
+            self.load_entries()
+        else:
             self.result_label.config(text=res.get("error", "Failed to add entry"), fg="red")
-            return
-
-        # Save mood in mood_logs table
-        try:
-            from source_code.system_features.data_analysis import create_mood_log
-            from source_code.core_services.diary_utils import BrightHavenDB
-
-            db = BrightHavenDB()
-            log = create_mood_log(mood_rating, user_id=self.current_user_id)
-            query = "INSERT INTO mood_logs (timestamp, mood_rating, keywords, user_id) VALUES (%s, %s, %s, %s)"
-            params = (log["timestamp"], log["rating"], log["keywords"], log["user_id"])
-            db.db_query(query, params)
-        except Exception as e:
-            messagebox.showerror("Mood Log Error", f"Could not save mood: {e}")
-
-        self.result_label.config(text="Entry added successfully!", fg="green")
-        self.load_entries()
 
     def update_entry(self):
         if self.current_user_id is None or not self.selected_log_id:
             messagebox.showerror("Error", "Login and select an entry first.")
             return
 
-        # Validate mood
+        update_title = self.title_var.get().strip()
+        update_text = self.entry_text.get("1.0", tk.END).strip()
+
         try:
             mood_rating = int(self.mood_var.get())
             if not (1 <= mood_rating <= 10):
@@ -396,34 +384,22 @@ class WellnessUI(tk.Tk):
             messagebox.showerror("Invalid Mood", "Please enter a valid mood rating (1–10).")
             return
 
-        update_title = self.title_var.get().strip()
-        update_text = self.entry_text.get("1.0", tk.END).strip()
-
         res = self.diary_app.update_diary_log(
-            self.selected_log_id,
+            log_id=self.selected_log_id,
             update_title=update_title if update_title else None,
             update_entry=update_text if update_text else None
         )
 
-        if not res.get("success"):
+        alerts = res.get("alerts", [])
+        if alerts:
+            messagebox.showwarning("Keyword Alerts", "\n".join(alerts))
+
+        if res.get("success"):
+            self.result_label.config(text="Entry updated successfully!", fg="green")
+            self._save_mood(mood_rating, update_text)
+            self.load_entries()
+        else:
             self.result_label.config(text=res.get("error", "Failed to update entry"), fg="red")
-            return
-
-        # Save mood
-        try:
-            from source_code.system_features.data_analysis import create_mood_log
-            from source_code.core_services.diary_utils import BrightHavenDB
-
-            db = BrightHavenDB()
-            log = create_mood_log(mood_rating, user_id=self.current_user_id)
-            query = "INSERT INTO mood_logs (timestamp, mood_rating, keywords, user_id) VALUES (%s, %s, %s, %s)"
-            params = (log["timestamp"], log["rating"], log["keywords"], log["user_id"])
-            db.db_query(query, params)
-        except Exception as e:
-            messagebox.showerror("Mood Log Error", f"Could not save mood: {e}")
-
-        self.result_label.config(text="Entry updated successfully!", fg="green")
-        self.load_entries()
 
     def delete_entry(self):
         if self.current_user_id is None or not self.selected_log_id:
@@ -431,16 +407,28 @@ class WellnessUI(tk.Tk):
             return
 
         res = self.diary_app.delete_diary_log(self.selected_log_id)
-        if not res.get("success"):
+        if res.get("success"):
+            self.result_label.config(text="Entry deleted successfully!", fg="green")
+            self.title_var.set("")
+            self.entry_text.delete("1.0", tk.END)
+            self.selected_log_id = None
+            self.load_entries()
+        else:
             self.result_label.config(text=res.get("error", "Failed to delete entry"), fg="red")
-            return
 
-        self.result_label.config(text="Entry deleted successfully!", fg="green")
-        self.load_entries()
-        self.title_var.set("")
-        self.entry_text.delete("1.0", tk.END)
-        self.selected_log_id = None
+    # --- Mood Saving Helper ---
+    def _save_mood(self, mood_rating, entry_text):
+        try:
+            from source_code.system_features.data_analysis import create_mood_log
+            from source_code.core_services.diary_utils import BrightHavenDB
 
+            db = BrightHavenDB()
+            log = create_mood_log(mood_rating, user_id=self.current_user_id)
+            query = "INSERT INTO mood_logs (timestamp, mood_rating, keywords, user_id) VALUES (%s, %s, %s, %s)"
+            params = (log["timestamp"], log["rating"], log["keywords"], log["user_id"])
+            db.db_query(query, params)
+        except Exception as e:
+            messagebox.showerror("Mood Log Error", f"Could not save mood: {e}")
     # ------------------- Mood Tracker -------------------
     def open_mood_tracker(self):
         import tkinter.ttk as ttk
