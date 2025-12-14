@@ -35,25 +35,26 @@ class BrightHavenDiaryAPI:
             date = data.get("date")
             title = data.get("title")
             entry = data.get("entry")
+            mood = data.get("mood")
 
             #if user gives no date, no title
             if (not date or date == "") and (not title or title == ""):
-                query = "INSERT INTO bh_diary (user_id, log_text) VALUES (%s, %s)"
-                params = (user_id, entry)
+                query = "INSERT INTO bh_diary (user_id, log_text, mood) VALUES (%s, %s, %s)"
+                params = (user_id, entry, mood)
 
             #if user gives date, no title
             elif title == "" or title is None:
-                query = "INSERT INTO bh_diary (user_id, log_date, log_text) VALUES (%s, %s, %s)"
-                params = (user_id, date, entry)
+                query = "INSERT INTO bh_diary (user_id, log_date, log_text, mood) VALUES (%s, %s, %s, %s)"
+                params = (user_id, date, entry, mood)
 
             #if user gives no date, title
             elif date == "" or date is None:
-                query = "INSERT INTO bh_diary (user_id, log_title, log_text) VALUES (%s, %s, %s)"
-                params = (user_id, title, entry)
+                query = "INSERT INTO bh_diary (user_id, log_title, log_text, mood) VALUES (%s, %s, %s, %s)"
+                params = (user_id, title, entry, mood)
             #if user gives all
             else: 
-                query = "INSERT INTO bh_diary (user_id, log_date, log_title, log_text) VALUES(%s, %s, %s, %s)"
-                params = (user_id, date, title, entry)
+                query = "INSERT INTO bh_diary (user_id, log_date, log_title, log_text, mood) VALUES(%s, %s, %s, %s, %s)"
+                params = (user_id, date, title, entry, mood)
                 
             try:
                 db.db_query(query, params)
@@ -70,6 +71,7 @@ class BrightHavenDiaryAPI:
             new_date = data.get("new_date")
             new_title = data.get("new_title")
             new_entry = data.get("new_entry")
+            new_mood = data.get("new_mood")
 
             if not log_id:
                 return{"Error": "Log ID is required."}, 400
@@ -88,6 +90,9 @@ class BrightHavenDiaryAPI:
             if new_entry:
                 updates.append("log_text = %s")
                 params.append(new_entry)
+            if new_mood is not None:
+                updates.append("mood = %s")
+                params.append(new_mood)
             if not updates:
                 return{"Error": "No fields to update"}, 400
 
