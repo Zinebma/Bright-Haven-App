@@ -1,5 +1,6 @@
 import tkinter as tk
 import requests
+from tkinter import messagebox
 from source_code.system_features.data_analysis import run_data_analysis
 from source_code.system_features.data_visualisation import MoodVisualisation
 from source_code.features.activity_recommender import ActivityRecommender
@@ -9,14 +10,17 @@ from source_code.features.diary_main import DiaryApp
 class WellnessUI(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.current_user_id = 1  # temporary test user
+        self.current_user_id = None  # No user logged in initially
         self.recommender = ActivityRecommender()
         self.title("Mind Haven")
-        self.geometry("1000x800")
+        self.geometry("1500x1000")
         self.configure(bg="#f0f4f8")
 
         self.motivation_file = "favourite_quotes.txt"
         self.diary_app = DiaryApp()
+        self.selected_log_id = None
+
+
         # Themes
         self.themes = {
             "Mystic Orchid": {"sidebar_bg": "#5e3a63", "button_bg": "#b388c9", "content_bg": "white",
@@ -128,10 +132,7 @@ class WellnessUI(tk.Tk):
         def gui_register():
             from config.db_utils import (
                 register_user,
-                login_user,
                 UserAlreadyExistsError,
-                UserNotFoundError,
-                InvalidPasswordError,
                 DatabaseConnectionError,
             )
             try:
@@ -170,7 +171,11 @@ class WellnessUI(tk.Tk):
             try:
                 user_id = login_user(username_var.get(), password_var.get())
                 self.current_user_id = user_id
-                result_label.config(text="Login successful", fg="green")
+                result_label.config(text=f"Login successful! User ID: {user_id}", fg="green")
+
+                # Refresh diary if open
+                if hasattr(self, "diary_listbox") and self.diary_listbox:
+                    self.load_entries()
             except UserNotFoundError:
                 result_label.config(text="Username not found.", fg="red")
             except InvalidPasswordError:
@@ -182,52 +187,233 @@ class WellnessUI(tk.Tk):
 
     # ------------------- Diary -------------------
     def open_diary_log(self):
-        theme = self.theme
+        # Clear content area
         for widget in self.content.winfo_children():
             widget.destroy()
 
-        tk.Label(self.content, text="Diary Log", font=("Helvetica", 20, "bold"),
-                 bg=theme["content_bg"], fg=theme["text_fg"], pady=10).pack()
+        # Title
+        tk.Label(
+            self.content, text="Diary Log",
+            font=("Helvetica", 20, "bold"),
+            bg=self.theme["content_bg"], fg=self.theme["text_fg"], pady=10
+        ).pack()
 
-        logs = self.diary_app.view_all_diary_logs()
-        if isinstance(logs, dict) and "error" in logs:
-            tk.Label(self.content, text=f"Failed to load diary: {logs['error']}", bg=theme["content_bg"],
-                     fg="red").pack()
+        # Container
+        container = tk.Frame(self.content, bg=self.theme["content_bg"])
+        container.pack(fill="both", expand=True)
+
+        # ---------------- LEFT: ENTRY LIST ----------------
+        list_frame = tk.Frame(container, bg=self.theme["content_bg"])
+        list_frame.pack(side="left", fill="y", padx=10)
+
+        tk.Label(
+            list_frame, text="Your Entries",
+            font=("Helvetica", 14, "bold"),
+            bg=self.theme["content_bg"], fg=self.theme["text_fg"]
+        ).pack()
+
+        self.diary_listbox = tk.Listbox(list_frame, width=45, height=20)
+        self.diary_listbox.pack(pady=5)
+
+        tk.Label(
+            list_frame,
+            text=f"Logged in as User ID: {self.current_user_id}" if self.current_user_id is not None else "Not logged in",
+            font=("Helvetica", 12, "italic"),
+            bg=self.theme["content_bg"], fg=self.theme["text_fg"]
+        ).pack(pady=(0, 10))
+
+        # ---------------- RIGHT: FORM ----------------
+        form_frame = tk.Frame(container, bg=self.theme["content_bg"])
+        form_frame.pack(side="right", fill="both", expand=True, padx=10)
+
+        self.date_var = tk.StringVar()
+        self.title_var = tk.StringVar()
+        self.selected_log_id = None
+
+        tk.Label(form_frame, text="Date (YYYY-MM-DD)", bg=self.theme["content_bg"], fg=self.theme["text_fg"]).pack()
+        tk.Entry(form_frame, textvariable=self.date_var).pack(fill="x")
+
+        tk.Label(form_frame, text="Title", bg=self.theme["content_bg"], fg=self.theme["text_fg"]).pack()
+        tk.Entry(form_frame, textvariable=self.title_var).pack(fill="x")
+
+        tk.Label(form_frame, text="Entry", bg=self.theme["content_bg"], fg=self.theme["text_fg"]).pack()
+        self.entry_text = tk.Text(form_frame, height=10)
+        self.entry_text.pack(fill="both", expand=True)
+
+        self.result_label = tk.Label(form_frame, text="", bg=self.theme["content_bg"], fg="green")
+        self.result_label.pack(pady=5)
+
+        # Buttons
+        btn_frame = tk.Frame(form_frame, bg=self.theme["content_bg"])
+        btn_frame.pack(pady=10)
+
+        tk.Button(btn_frame, text="Add", command=self.add_entry, **self.button_style).pack(side="left", padx=5)
+        tk.Button(btn_frame, text="Update", command=self.update_entry, **self.button_style).pack(side="left", padx=5)
+        tk.Button(btn_frame, text="Delete", command=self.delete_entry, **self.button_style).pack(side="left", padx=5)
+
+        # Bind selection
+        self.diary_listbox.bind("<<ListboxSelect>>", self.select_entry)
+
+        # Load entries
+        self.load_entries()
+
+    def load_entries(self):
+        # Ensure listbox exists
+        if not hasattr(self, "diary_listbox") or not self.diary_listbox.winfo_exists():
             return
 
-        for log in logs:
-            text = f"{log.get('log_date', '')} - {log.get('log_title', '')}\n{log.get('log_text', '')}"
-            tk.Label(self.content, text=text, font=("Helvetica", 12), bg=theme["content_bg"],
-                     fg=theme["text_fg"], justify="left", anchor="w", wraplength=700, pady=5).pack(fill="x")
+        self.diary_listbox.delete(0, tk.END)
 
-        # Add new entry section
-        tk.Label(self.content, text="Add New Entry", font=("Helvetica", 16, "bold"), bg=theme["content_bg"]).pack(
-            pady=10)
-        date_var = tk.StringVar()
-        title_var = tk.StringVar()
-        entry_var = tk.StringVar()
-        tk.Entry(self.content, textvariable=date_var, width=30).pack(pady=2)
-        tk.Entry(self.content, textvariable=title_var, width=30).pack(pady=2)
-        tk.Entry(self.content, textvariable=entry_var, width=50).pack(pady=2)
-        result_label = tk.Label(self.content, text="", bg=theme["content_bg"], fg=theme["text_fg"])
-        result_label.pack(pady=5)
+        # Must be logged in
+        if self.current_user_id is None:
+            self.diary_listbox.insert(tk.END, "Please log in to view entries.")
+            return
 
-        def submit_entry():
-            date = date_var.get()
-            title = title_var.get()
-            entry = entry_var.get()
-            result = self.diary_app.add_diary_entry(date, title, entry)
+        # Fetch all logs via DiaryApp
+        res = self.diary_app.view_all_diary_logs()
+        if not res.get("success"):
+            self.diary_listbox.insert(tk.END, res.get("error", "Failed to load entries"))
+            return
 
-            if "error" in result:
-                result_label.config(text=f"Error: {result['error']}")
-            else:
-                result_label.config(text=result["message"])
-                if result["alerts"]:
-                    alert_text = "\n".join(result["alerts"])
-                    tk.Label(self.content, text=f"Support alerts:\n{alert_text}", bg=theme["content_bg"],
-                             fg="red", wraplength=700).pack(pady=5)
+        data = res.get("data", [])
 
-        tk.Button(self.content, text="Submit Entry", command=submit_entry, **self.button_style).pack(pady=5)
+        # Normalize data to dicts with keys id,user_id,title,entry,date
+        normalized = []
+        for item in data:
+            if isinstance(item, dict):
+                nid = item.get("id")
+                nuid = item.get("user_id")
+                ntitle = item.get("title")
+                nentry = item.get("entry")
+                ndate = item.get("date")
+                if nid is not None and nuid is not None:
+                    normalized.append({"id": nid, "user_id": nuid, "title": ntitle, "entry": nentry, "date": ndate})
+            elif isinstance(item, (list, tuple)) and len(item) >= 5:
+                normalized.append(
+                    {"id": item[0], "user_id": item[1], "title": item[2], "entry": item[3], "date": item[4]})
+
+        # Filter for current user
+        user_logs = [log for log in normalized if str(log["user_id"]) == str(self.current_user_id)]
+
+        if not user_logs:
+            self.diary_listbox.insert(tk.END, "No entries yet.")
+            self._last_logs = normalized
+            return
+
+        # Sort by date then id (optional)
+        def sort_key(log):
+            return (str(log.get("date") or ""), int(log.get("id") or 0))
+
+        user_logs.sort(key=sort_key)
+
+        # Fill listbox
+        for log in user_logs:
+            display_date = log.get("date") or ""
+            display_title = log.get("title") or ""
+            self.diary_listbox.insert(tk.END, f"{log['id']} | {display_date} | {display_title}")
+
+        # Keep last fetched list for selection lookups
+        self._last_logs = normalized
+
+    def select_entry(self, event=None):
+        selection = self.diary_listbox.curselection()
+        if not selection:
+            return
+        index = selection[0]
+        entry_text_str = self.diary_listbox.get(index)
+        try:
+            self.selected_log_id = int(entry_text_str.split("|")[0].strip())
+        except Exception:
+            self.selected_log_id = None
+            return
+
+        # Find selected log from last logs or refetch
+        logs = getattr(self, "_last_logs", None)
+        if not logs:
+            res = self.diary_app.view_all_diary_logs()
+            if not res.get("success"):
+                self.result_label.config(text=res.get("error", "Failed to load entry"), fg="red")
+                return
+            logs = res.get("data", [])
+
+        # Normalize and find
+        found = None
+        for item in logs:
+            if isinstance(item, dict):
+                if str(item.get("id")) == str(self.selected_log_id):
+                    found = {"date": item.get("date"), "title": item.get("title"), "entry": item.get("entry")}
+                    break
+            elif isinstance(item, (list, tuple)) and len(item) >= 5:
+                if str(item[0]) == str(self.selected_log_id):
+                    found = {"date": item[4], "title": item[2], "entry": item[3]}
+                    break
+
+        if found:
+            self.date_var.set(found["date"] or "")
+            self.title_var.set(found["title"] or "")
+            self.entry_text.delete("1.0", tk.END)
+            self.entry_text.insert(tk.END, found["entry"] or "")
+
+    def add_entry(self):
+        if self.current_user_id is None:
+            messagebox.showerror("Error", "You must be logged in to add entries.")
+            return
+
+        date = self.date_var.get()
+        title = self.title_var.get()
+        entry = self.entry_text.get("1.0", tk.END).strip()
+
+        res = self.diary_app.add_diary_log(self.current_user_id, date, title, entry)
+
+        if res.get("success"):
+            self.result_label.config(text="Entry added successfully!", fg="green")
+            self.load_entries()
+            alerts = res.get("alerts") or []
+            if alerts:
+                messagebox.showwarning("Support information", "\n\n".join(alerts))
+        else:
+            self.result_label.config(text=res.get("error", "Failed to add entry"), fg="red")
+
+    def update_entry(self):
+        if not self.selected_log_id:
+            messagebox.showerror("Error", "Select an entry to update.")
+            return
+
+        update_date = self.date_var.get().strip()
+        update_title = self.title_var.get().strip()
+        update_text = self.entry_text.get("1.0", tk.END).strip()
+
+        res = self.diary_app.update_diary_log(
+            self.selected_log_id,
+            update_date=update_date if update_date else None,
+            update_title=update_title if update_title else None,
+            update_entry=update_text if update_text else None
+        )
+
+        print("DEBUG update response:", res)
+
+        if res.get("success"):
+            self.result_label.config(text="Entry updated successfully!", fg="green")
+            self.load_entries()
+        else:
+            self.result_label.config(text=res.get("error", "Failed to update entry"), fg="red")
+
+    def delete_entry(self):
+        if not self.selected_log_id:
+            messagebox.showerror("Error", "No entry selected to delete.")
+            return
+
+        res = self.diary_app.delete_diary_log(self.selected_log_id)
+
+        if res.get("success"):
+            self.result_label.config(text="Entry deleted successfully!", fg="green")
+            self.load_entries()
+            self.date_var.set("")
+            self.title_var.set("")
+            self.entry_text.delete("1.0", tk.END)
+            self.selected_log_id = None
+        else:
+            self.result_label.config(text=res.get("error", "Failed to delete entry"), fg="red")
 
     # ------------------- Mood Tracker -------------------
     def open_mood_tracker(self):
@@ -252,6 +438,13 @@ class WellnessUI(tk.Tk):
         except ValueError:
             tk.Label(self.content, text="Mood data exists but could not be plotted.", font=("Helvetica", 14),
                      bg=theme["content_bg"], fg=theme["text_fg"]).pack(expand=True)
+
+    def run_data_analysis(user_id):
+        try:
+            rows = db.get_all_logs(query, (user_id,))
+        except mysql.connector.errors.ProgrammingError:
+            # Table doesn't exist yet
+            return {"graph_dates": [], "graph_averages": []}
 
     # ------------------- Activity Recommender -------------------
     def open_activity_recommender(self):
