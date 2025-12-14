@@ -1,3 +1,5 @@
+![BrightHavenLogo](BrightHaven.png)
+
 # Bright Haven
 *A sanctuary for your mind.*
 
