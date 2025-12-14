@@ -359,7 +359,13 @@ class WellnessUI(tk.Tk):
             return
 
         date_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        res = self.diary_app.add_diary_log(user_id=self.current_user_id, date=date_str, title=title, entry=entry)
+        res = self.diary_app.add_diary_log(
+            user_id=self.current_user_id,
+            date=date_str,
+            title=title,
+            entry=entry,
+            mood=mood_rating
+        )
 
         if res.get("alerts"):
             messagebox.showwarning("Keyword Alerts", "\n".join(res.get("alerts", [])))
@@ -387,8 +393,7 @@ class WellnessUI(tk.Tk):
 
         res = self.diary_app.update_diary_log(log_id=self.selected_log_id,
                                               update_title=title or None,
-                                              update_entry=entry or None,
-                                              update_mood=mood_rating or None)
+                                              update_entry=entry or None)
         if res.get("alerts"):
             messagebox.showwarning("Keyword Alerts", "\n".join(res.get("alerts", [])))
 
