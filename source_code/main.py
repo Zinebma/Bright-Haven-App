@@ -277,7 +277,8 @@ class WellnessUI(tk.Tk):
                     "user_id": item.get("user_id"),
                     "title": item.get("title") or "",
                     "entry": item.get("entry") or "",
-                    "date": item.get("date") or ""
+                    "date": item.get("date") or "",
+                    "mood": item.get("mood") or ""
                 })
             elif isinstance(item, (list, tuple)) and len(item) >= 5:
                 normalized.append({
@@ -386,7 +387,8 @@ class WellnessUI(tk.Tk):
 
         res = self.diary_app.update_diary_log(log_id=self.selected_log_id,
                                               update_title=title or None,
-                                              update_entry=entry or None)
+                                              update_entry=entry or None,
+                                              update_mood=mood_rating or None)
         if res.get("alerts"):
             messagebox.showwarning("Keyword Alerts", "\n".join(res.get("alerts", [])))
 
