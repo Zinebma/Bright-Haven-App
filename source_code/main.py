@@ -1,5 +1,7 @@
 import tkinter as tk
 import requests
+import json
+import os
 from tkinter import messagebox
 from datetime import datetime
 from source_code.system_features.data_analysis import run_data_analysis
@@ -188,22 +190,18 @@ class WellnessUI(tk.Tk):
 
     # ------------------- Diary -------------------
     def open_diary_log(self):
-        # Clear content area
         for widget in self.content.winfo_children():
             widget.destroy()
 
-        # Title
         tk.Label(
             self.content, text="Diary Log",
             font=("Helvetica", 20, "bold"),
             bg=self.theme["content_bg"], fg=self.theme["text_fg"], pady=10
         ).pack()
 
-        # Container
         container = tk.Frame(self.content, bg=self.theme["content_bg"])
         container.pack(fill="both", expand=True)
 
-        # ---------------- LEFT: ENTRY LIST ----------------
         list_frame = tk.Frame(container, bg=self.theme["content_bg"])
         list_frame.pack(side="left", fill="y", padx=10)
 
@@ -212,6 +210,8 @@ class WellnessUI(tk.Tk):
             font=("Helvetica", 14, "bold"),
             bg=self.theme["content_bg"], fg=self.theme["text_fg"]
         ).pack()
+
+
 
         self.diary_listbox = tk.Listbox(list_frame, width=45, height=20)
         self.diary_listbox.pack(pady=5)
@@ -223,19 +223,19 @@ class WellnessUI(tk.Tk):
             bg=self.theme["content_bg"], fg=self.theme["text_fg"]
         ).pack(pady=(0, 10))
 
-        # ---------------- RIGHT: FORM ----------------
         form_frame = tk.Frame(container, bg=self.theme["content_bg"])
         form_frame.pack(side="right", fill="both", expand=True, padx=10)
 
-        self.date_var = tk.StringVar()
         self.title_var = tk.StringVar()
         self.selected_log_id = None
 
-        tk.Label(form_frame, text="Date (YYYY-MM-DD)", bg=self.theme["content_bg"], fg=self.theme["text_fg"]).pack()
-        tk.Entry(form_frame, textvariable=self.date_var).pack(fill="x")
-
         tk.Label(form_frame, text="Title", bg=self.theme["content_bg"], fg=self.theme["text_fg"]).pack()
         tk.Entry(form_frame, textvariable=self.title_var).pack(fill="x")
+
+        self.mood_var = tk.StringVar()
+
+        tk.Label(form_frame, text="Mood Rating (1–10)", bg=self.theme["content_bg"], fg=self.theme["text_fg"]).pack()
+        tk.Entry(form_frame, textvariable=self.mood_var).pack(fill="x")
 
         tk.Label(form_frame, text="Entry", bg=self.theme["content_bg"], fg=self.theme["text_fg"]).pack()
         self.entry_text = tk.Text(form_frame, height=10)
@@ -244,7 +244,6 @@ class WellnessUI(tk.Tk):
         self.result_label = tk.Label(form_frame, text="", bg=self.theme["content_bg"], fg="green")
         self.result_label.pack(pady=5)
 
-        # Buttons
         btn_frame = tk.Frame(form_frame, bg=self.theme["content_bg"])
         btn_frame.pack(pady=10)
 
@@ -252,25 +251,19 @@ class WellnessUI(tk.Tk):
         tk.Button(btn_frame, text="Update", command=self.update_entry, **self.button_style).pack(side="left", padx=5)
         tk.Button(btn_frame, text="Delete", command=self.delete_entry, **self.button_style).pack(side="left", padx=5)
 
-        # Bind selection
         self.diary_listbox.bind("<<ListboxSelect>>", self.select_entry)
-
-        # Load entries
         self.load_entries()
 
     def load_entries(self):
-        # Ensure listbox exists
         if not hasattr(self, "diary_listbox") or not self.diary_listbox.winfo_exists():
             return
 
         self.diary_listbox.delete(0, tk.END)
 
-        # Must be logged in
         if self.current_user_id is None:
             self.diary_listbox.insert(tk.END, "Please log in to view entries.")
             return
 
-        # Fetch all logs via DiaryApp
         res = self.diary_app.view_all_diary_logs()
         if not res.get("success"):
             self.diary_listbox.insert(tk.END, res.get("error", "Failed to load entries"))
@@ -278,7 +271,6 @@ class WellnessUI(tk.Tk):
 
         data = res.get("data", [])
 
-        # Normalize data to dicts with keys id,user_id,title,entry,date
         normalized = []
         for item in data:
             if isinstance(item, dict):
@@ -291,9 +283,9 @@ class WellnessUI(tk.Tk):
                     normalized.append({"id": nid, "user_id": nuid, "title": ntitle, "entry": nentry, "date": ndate})
             elif isinstance(item, (list, tuple)) and len(item) >= 5:
                 normalized.append(
-                    {"id": item[0], "user_id": item[1], "title": item[2], "entry": item[3], "date": item[4]})
+                    {"id": item[0], "user_id": item[1], "title": item[2], "entry": item[3], "date": item[4]}
+                )
 
-        # Filter for current user
         user_logs = [log for log in normalized if str(log["user_id"]) == str(self.current_user_id)]
 
         if not user_logs:
@@ -301,19 +293,16 @@ class WellnessUI(tk.Tk):
             self._last_logs = normalized
             return
 
-        # Sort by date then id (optional)
         def sort_key(log):
             return (str(log.get("date") or ""), int(log.get("id") or 0))
 
         user_logs.sort(key=sort_key)
 
-        # Fill listbox
         for log in user_logs:
             display_date = log.get("date") or ""
             display_title = log.get("title") or ""
             self.diary_listbox.insert(tk.END, f"{log['id']} | {display_date} | {display_title}")
 
-        # Keep last fetched list for selection lookups
         self._last_logs = normalized
 
     def select_entry(self, event=None):
@@ -328,7 +317,6 @@ class WellnessUI(tk.Tk):
             self.selected_log_id = None
             return
 
-        # Find selected log from last logs or refetch
         logs = getattr(self, "_last_logs", None)
         if not logs:
             res = self.diary_app.view_all_diary_logs()
@@ -337,7 +325,6 @@ class WellnessUI(tk.Tk):
                 return
             logs = res.get("data", [])
 
-        # Normalize and find
         found = None
         for item in logs:
             if isinstance(item, dict):
@@ -350,21 +337,20 @@ class WellnessUI(tk.Tk):
                     break
 
         if found:
-            self.date_var.set(found["date"] or "")
             self.title_var.set(found["title"] or "")
             self.entry_text.delete("1.0", tk.END)
             self.entry_text.insert(tk.END, found["entry"] or "")
 
     def add_entry(self):
         if self.current_user_id is None:
-            messagebox.showerror("Error", "You must be logged in to add entries.")
+            messagebox.showerror("Login Required", "You must be logged in to add entries.")
             return
 
-        date = self.date_var.get()
-        title = self.title_var.get()
+        entry_date = datetime.today().date()  # Automatically use current date
+        title = self.title_var.get().strip()
         entry = self.entry_text.get("1.0", tk.END).strip()
 
-        res = self.diary_app.add_diary_log(self.current_user_id, date, title, entry)
+        res = self.diary_app.add_diary_log(self.current_user_id, str(entry_date), title, entry)
 
         if res.get("success"):
             self.result_label.config(text="Entry added successfully!", fg="green")
@@ -376,22 +362,22 @@ class WellnessUI(tk.Tk):
             self.result_label.config(text=res.get("error", "Failed to add entry"), fg="red")
 
     def update_entry(self):
+        if self.current_user_id is None:
+            messagebox.showerror("Login Required", "You must be logged in to update entries.")
+            return
+
         if not self.selected_log_id:
             messagebox.showerror("Error", "Select an entry to update.")
             return
 
-        update_date = self.date_var.get().strip()
         update_title = self.title_var.get().strip()
         update_text = self.entry_text.get("1.0", tk.END).strip()
 
         res = self.diary_app.update_diary_log(
             self.selected_log_id,
-            update_date=update_date if update_date else None,
             update_title=update_title if update_title else None,
             update_entry=update_text if update_text else None
         )
-
-        print("DEBUG update response:", res)
 
         if res.get("success"):
             self.result_label.config(text="Entry updated successfully!", fg="green")
@@ -400,6 +386,10 @@ class WellnessUI(tk.Tk):
             self.result_label.config(text=res.get("error", "Failed to update entry"), fg="red")
 
     def delete_entry(self):
+        if self.current_user_id is None:
+            messagebox.showerror("Login Required", "You must be logged in to delete entries.")
+            return
+
         if not self.selected_log_id:
             messagebox.showerror("Error", "No entry selected to delete.")
             return
@@ -409,7 +399,6 @@ class WellnessUI(tk.Tk):
         if res.get("success"):
             self.result_label.config(text="Entry deleted successfully!", fg="green")
             self.load_entries()
-            self.date_var.set("")
             self.title_var.set("")
             self.entry_text.delete("1.0", tk.END)
             self.selected_log_id = None
@@ -417,7 +406,6 @@ class WellnessUI(tk.Tk):
             self.result_label.config(text=res.get("error", "Failed to delete entry"), fg="red")
 
     # ------------------- Mood Tracker -------------------
-    from datetime import datetime
 
     def open_mood_tracker(self):
         theme = self.theme
@@ -429,8 +417,7 @@ class WellnessUI(tk.Tk):
         graph_averages = results.get("graph_averages", [])
 
         # Convert strings to datetime.date objects
-        clean_dates = []
-        clean_moods = []
+        clean_dates, clean_moods = [], []
         for d, m in zip(graph_dates, graph_averages):
             try:
                 if isinstance(d, str):
@@ -448,12 +435,28 @@ class WellnessUI(tk.Tk):
         tk.Label(self.content, text="Mood Tracker", font=("Helvetica", 20, "bold"),
                  bg=theme["content_bg"], fg=theme["text_fg"], pady=10).pack()
 
+        # --- Add timeframe selector ---
+        timeframe_var = tk.StringVar(value="30 Days")
+        options = ["7 Days", "30 Days", "12 Months"]
+        tk.Label(self.content, text="Select timeframe:", font=("Helvetica", 14),
+                 bg=theme["content_bg"], fg=theme["text_fg"]).pack(pady=5)
+        tk.OptionMenu(self.content, timeframe_var, *options).pack(pady=5)
+
         visualiser = MoodVisualisation()
-        try:
-            visualiser.last_thirty_days(clean_dates, clean_moods)
-        except ValueError as e:
-            tk.Label(self.content, text=f"Mood data exists but could not be plotted: {e}", font=("Helvetica", 14),
-                     bg=theme["content_bg"], fg=theme["text_fg"]).pack(expand=True)
+
+        def plot_selected():
+            try:
+                if timeframe_var.get() == "7 Days":
+                    visualiser.last_seven_days(clean_dates, clean_moods)
+                elif timeframe_var.get() == "30 Days":
+                    visualiser.last_thirty_days(clean_dates, clean_moods)
+                elif timeframe_var.get() == "12 Months":
+                    visualiser.plot_monthly_average(clean_dates, clean_moods)
+            except ValueError as e:
+                tk.Label(self.content, text=f"Mood data exists but could not be plotted: {e}",
+                         font=("Helvetica", 14), bg=theme["content_bg"], fg=theme["text_fg"]).pack(expand=True)
+
+        tk.Button(self.content, text="Plot", command=plot_selected, **self.button_style).pack(pady=10)
 
     def run_data_analysis(user_id):
         try:
@@ -571,16 +574,30 @@ class WellnessUI(tk.Tk):
         for widget in self.content.winfo_children():
             widget.destroy()
 
-        tk.Label(self.content, text="💡 Motivation Feature 💡", font=("Helvetica", 20, "bold"),
-                 bg=theme["content_bg"], fg=theme["text_fg"], pady=10).pack()
+        tk.Label(
+            self.content, text="💡 Motivation Feature 💡", font=("Helvetica", 20, "bold"),
+            bg=theme["content_bg"], fg=theme["text_fg"], pady=10
+        ).pack()
 
-        quote_label = tk.Label(self.content, text="", font=("Helvetica", 14),
-                               bg=theme["content_bg"], fg=theme["text_fg"], wraplength=700, justify="center")
+        quote_label = tk.Label(
+            self.content, text="", font=("Helvetica", 14),
+            bg=theme["content_bg"], fg=theme["text_fg"],
+            wraplength=700, justify="center"
+        )
         quote_label.pack(pady=20)
 
-        result_label = tk.Label(self.content, text="", font=("Helvetica", 12),
-                                bg=theme["content_bg"], fg="green")
+        result_label = tk.Label(
+            self.content, text="", font=("Helvetica", 12),
+            bg=theme["content_bg"], fg="green"
+        )
         result_label.pack(pady=5)
+
+        # Ensure motivation_file exists
+        if not hasattr(self, "motivation_file"):
+            self.motivation_file = "saved_quotes.json"
+        if not os.path.exists(self.motivation_file):
+            with open(self.motivation_file, "w") as f:
+                json.dump({}, f)
 
         def get_quote():
             try:
@@ -592,29 +609,65 @@ class WellnessUI(tk.Tk):
                 quote_label.config(text=f"Error fetching quote: {e}")
 
         def save_quote():
+            if self.current_user_id is None:
+                result_label.config(text="Login required to save quotes!", fg="red")
+                return
+
             quote = quote_label.cget("text")
             if not quote:
-                result_label.config(text="No quote to save!")
+                result_label.config(text="No quote to save!", fg="red")
                 return
-            with open(self.motivation_file, "a") as f:
-                f.write(quote + "\n")
-            result_label.config(text="Quote saved!")
 
-        def view_favourites():
+            # Safely load existing JSON
             try:
                 with open(self.motivation_file, "r") as f:
-                    lines = f.readlines()
-                if not lines:
-                    quote_label.config(text="No saved quotes yet.")
-                else:
-                    quote_label.config(text="\n".join([q.strip() for q in lines]))
-            except FileNotFoundError:
-                quote_label.config(text="No saved quotes yet.")
+                    all_quotes = json.load(f)
+            except (json.JSONDecodeError, FileNotFoundError):
+                all_quotes = {}
 
-        tk.Button(self.content, text="Get Motivational Quote", command=get_quote, **self.button_style).pack(pady=5)
-        tk.Button(self.content, text="Save Quote", command=save_quote, **self.button_style).pack(pady=5)
-        tk.Button(self.content, text="View Saved Quotes", command=view_favourites, **self.button_style).pack(pady=5)
+            user_id_str = str(self.current_user_id)
+            if user_id_str not in all_quotes:
+                all_quotes[user_id_str] = []
 
+            if quote in all_quotes[user_id_str]:
+                result_label.config(text="Quote already saved!", fg="orange")
+                return
+
+            all_quotes[user_id_str].append(quote)
+
+            with open(self.motivation_file, "w") as f:
+                json.dump(all_quotes, f, indent=2)
+
+            result_label.config(text="Quote saved!", fg="green")
+
+        def view_favourites():
+            if self.current_user_id is None:
+                quote_label.config(text="Login required to view saved quotes!", fg="red")
+                return
+
+            try:
+                with open(self.motivation_file, "r") as f:
+                    all_quotes = json.load(f)
+            except (json.JSONDecodeError, FileNotFoundError):
+                all_quotes = {}
+
+            user_id_str = str(self.current_user_id)
+            user_quotes = all_quotes.get(user_id_str, [])
+
+            if not user_quotes:
+                quote_label.config(text="No saved quotes yet.", fg="blue")
+            else:
+                quote_label.config(text="\n\n".join(user_quotes), fg="black")
+
+        tk.Button(
+            self.content, text="Get Motivational Quote", command=get_quote, **self.button_style
+        ).pack(pady=5)
+        tk.Button(
+            self.content, text="Save Quote", command=save_quote, **self.button_style
+        ).pack(pady=5)
+        tk.Button(
+            self.content, text="View Saved Quotes", command=view_favourites, **self.button_style
+        ).pack(pady=5)
     # ------------------- UI -------------------
     def show_welcome(self):
         for widget in self.content.winfo_children():
